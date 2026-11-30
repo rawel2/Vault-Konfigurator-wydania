@@ -540,7 +540,7 @@ td.est.geom { color: var(--muted); }
   <a href="https://github.com/rawel2/Vault-Konfigurator-wydania/releases/latest" target="_blank" rel="noopener" data-tr>Instrukcja i aktualizacje</a>
 </footer>
 
-<script>window.VAULT_WEB = {"wersja": "1.1.46", "commit": "4ca331e"};</script>
+<script>window.VAULT_WEB = {"wersja": "1.1.47", "commit": "88725ae"};</script>
 <script>
   // pliki z danymi zmieniają się po skanowaniu – wczytuj je zawsze świeże (bez pamięci podręcznej przeglądarki)
   for (const f of ["katalog.js", "dane_druku.js", "drukarki.js", "tlumaczenia.js"])
@@ -994,10 +994,13 @@ function addDrawer(b, m, fam, d, h, multiBox, where, k = 0) {
   // Prowadnice i ślizgi – dwie wersje biblioteki USSA:
   //  stara: „x3 Runner Guides.stl”, „XL3 Runner Guides.stl” – 2 sztuki w pliku → 1 plik na szufladę,
   //  nowa (X 2026): „x3 Runner Guide.stl”, „XL Runners/x3 Runner Guide XL.stl” – 1 sztuka w pliku → 2 pliki na szufladę.
-  const run = fam === "XL" ? "xl" + d : "x" + d;
+  // Para na każdy poziom 1F szuflady (pomiar 2026-11-30, pytanie BiBo z Discorda): pudełka 2F/4F mają szczelinę na ślizg
+  // w każdej ściance bocznej co 48 mm (S4/M4/L4: 13,5 / 61,5 / 109,5 / 157,5 mm nad spodem), a moduł – żebra pod prowadnicę
+  // i szczelinę na blokadę na każdym poziomie, więc szuflada 2F ma 2 pary prowadnic i ślizgów, 4F – 4 (do 1.1.46 – 1 para).
+  const run = fam === "XL" ? "xl" + d : "x" + d, lv = Number(h) || 1;
   const runner = kind => {  // -> [wzorzec, ilość, opcje] dla wersji biblioteki, która jest na dysku
     const nowa = fam === "XL" ? R`/runners/xl runners/x${d} runner ${kind} xl\.stl$` : R`${RUN}x${d} runner ${kind}\.stl$`;
-    return findAll(nowa).length ? [nowa, 2 * m, { v: { run } }] : [R`/runners/${run} runner ${kind}s\.stl$`, m, { note: DWIE, v: { run } }];
+    return findAll(nowa).length ? [nowa, 2 * m * lv, { v: { run } }] : [R`/runners/${run} runner ${kind}s\.stl$`, m * lv, { note: DWIE, v: { run } }];
   };
   b.add(G, "prowadnice {run}", ...runner("guide"));
   b.add(G, "ślizgi {run}", ...runner("slide"));

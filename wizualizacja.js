@@ -969,8 +969,9 @@ function vizStack(m, S, st, si, x0, P) {
             // zatrzymuje. Blokada w szczelinie modułu (45 mm od przodu) wchodzi w rowek na spodzie prowadnicy (35–136 mm od
             // przodu) – prowadnica wysuwa się do ~82 mm, pudełko w prowadnicy do ~44 mm; w widoku prowadnica jedzie 65 %
             // otwarcia, ślizg z pudełkiem. Tylko nowa biblioteka (1 sztuka w pliku); XL ma inne prowadnice – pominięte.
-            if (fw !== "xl") {
-              const gy = fy0 + 23.3, gxf = { t: [0, 0, bxf.t[2] * 0.65] };
+            // Para na każdy poziom 1F szuflady (2026-11-30): pudełka 2F/4F mają szczelinę na ślizg co 48 mm.
+            if (fw !== "xl") for (let lv = 0; lv < h; lv++) {
+              const gy = fy0 + 23.3 + 48 * lv, gxf = { t: [0, 0, bxf.t[2] * 0.65] };
               const guideRx = R`^01\. drawers/07\. universal${RUN}x${d} runner guide\.stl$`, slideRx = R`^01\. drawers/07\. universal${RUN}x${d} runner slide\.stl$`;
               for (const [wall, s] of [[ca, 1], [cb, -1]]) {
                 const cfg = s > 0 ? CF.runL : CF.runR, xs = (p, q) => [Math.min(wall + s * p, wall + s * q), Math.max(wall + s * p, wall + s * q)];
