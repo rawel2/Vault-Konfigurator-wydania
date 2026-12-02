@@ -339,7 +339,7 @@ function gdButton(st, l, ci, k) {
   return el("button", { class: "small", title: tr("Zaprojektuj przegródki Grid Dividers dla tej szuflady ({n} szt.)", { n }), onclick: () => {
     state.gdCur = key; state.tab = "gd"; GD.sel = -1; update();
     const r = document.getElementById("result");
-    if (r) r.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (r) r.scrollIntoView({ behavior: SMOOTH(), block: "start" });
   } }, "✎ " + n);
 }
 const gdCount = key => { const s = state.gd && state.gd[key]; return s ? (Array.isArray(s.lines) ? s.lines.length : 0) + (Array.isArray(s.arcs) ? s.arcs.length : 0) + (Array.isArray(s.posts) ? s.posts.length : 0) : 0; };
@@ -799,16 +799,106 @@ function gdEditor(i, s, g, res) {
   };
   box.addEventListener("pointerup", end);
   box.addEventListener("pointercancel", () => { GD.drag = null; prev.style.display = "none"; drawArcs(); });
-  return el("div", { class: "bin-gridwrap" }, el("div", { class: "hint" }, tr("tył")), box, el("div", { class: "hint" }, tr("przód")));
+
+  // klawiatura (przegląd wg wytycznych Vercel 2026-12-02: przeciąganie musi mieć zamiennik): kursor GD.kb {u, v} po
+  // otworach, o jeden dalej = ścianka (-1 / C, -1 / R); Enter – w trybie przegródki pierwszy otwór i drugi (ten sam rząd albo
+  // kolumna), łuk i słupek od razu w kursorze (łuk potem strzałkami i R jak zaznaczony myszą); spacja – zaznaczenie
+  // elementu pod kursorem. Strzałki przy zaznaczonym łuku przesuwają łuk (keydown na dokumencie).
+  box.tabIndex = 0;
+  box.setAttribute("role", "application");
+  box.setAttribute("aria-label", tr("Siatka otworów dna szuflady"));
+  const kbId = "gdkb" + Math.random().toString(36).slice(2, 8);
+  box.setAttribute("aria-describedby", kbId);
+  const kbEl = el("div", { class: "gd-kb", hidden: true }), kbAnchor = el("div", { class: "gd-kb anchor", hidden: true });
+  box.append(kbAnchor, kbEl);
+  const px = (u, N, w, f) => f(u < 0 ? w[0] : u >= N ? w[1] : u);
+  const place = (n, u, v) => {
+    const r = Math.max(8, 7 * k);
+    Object.assign(n.style, { left: (px(u, g.C, g.wall.h, X) - r / 2).toFixed(1) + "px", top: (px(v, g.R, g.wall.v, Y) - r / 2).toFixed(1) + "px", width: r + "px", height: r + "px" });
+    n.hidden = false;
+  };
+  const kbLine = () => {
+    const a = GD.kbA, c = GD.kb;
+    if (!a || (a.u === c.u && a.v === c.v)) return null;
+    if (a.v === c.v && c.v >= 0 && c.v < g.R) return { o: "h", a: c.v, s: Math.min(a.u, c.u), e: Math.max(a.u, c.u) };
+    if (a.u === c.u && c.u >= 0 && c.u < g.C) return { o: "v", a: c.u, s: Math.min(a.v, c.v), e: Math.max(a.v, c.v) };
+    return null;
+  };
+  const kbShow = () => {
+    if (!GD.kb) GD.kb = { u: 0, v: 0 };
+    place(kbEl, GD.kb.u, GD.kb.v);
+    if (GD.kbA && GD.mode === "line") {
+      place(kbAnchor, GD.kbA.u, GD.kbA.v);
+      const L = kbLine();
+      if (L) {
+        const N = gdLen(g, L.o), a = L.s < 0 ? g.wall[L.o][0] : L.s - 0.5, b = L.e >= N ? g.wall[L.o][1] : L.e + 0.5;
+        prev.style.cssText = bar(L, a, b, 3, "wall pick").style.cssText; prev.style.display = "";
+      } else prev.style.display = "none";
+    } else { kbAnchor.hidden = true; prev.style.display = "none"; }
+  };
+  const kbDone = () => { GD.kbFocus = true; renderResult(); };
+  box.addEventListener("focus", () => { if (box.matches(":focus-visible")) kbShow(); });  // kursor tylko przy pracy klawiaturą
+  box.addEventListener("blur", () => { kbEl.hidden = kbAnchor.hidden = true; if (!GD.drag) prev.style.display = "none"; });
+  box.addEventListener("keydown", e => {
+    const kier = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];  // góra = tył
+    if (kier) {
+      if (GD.selA >= 0) return;  // zaznaczony łuk – strzałki go przesuwają (keydown na dokumencie)
+      e.preventDefault();
+      const c = GD.kb || (GD.kb = { u: 0, v: 0 }), sciana = GD.mode === "line";
+      c.u = Math.max(sciana ? -1 : 0, Math.min(sciana ? g.C : g.C - 1, c.u + kier[0]));
+      c.v = Math.max(sciana ? -1 : 0, Math.min(sciana ? g.R : g.R - 1, c.v + kier[1]));
+      kbShow();
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const c = GD.kb || (GD.kb = { u: 0, v: 0 });
+      const u = Math.max(0, Math.min(g.C - 1, c.u)), v = Math.max(0, Math.min(g.R - 1, c.v));
+      if (gdPostMode(GD.mode)) {
+        histBreak(); s.posts.push({ u, v, p: +GD.mode[1], d: GD.postD, h: GD.postH }); GD.sel = GD.selA = -1; GD.selP = s.posts.length - 1;
+        save(); kbDone(); return;
+      }
+      if (GD.mode !== "line") {
+        const A = { u, v, r: GD.rad, kat: GD.mode === "a180" ? 180 : 90, a0: 0 };
+        if (!s.arcs.some(x => x.u === A.u && x.v === A.v && x.r === A.r && x.kat === A.kat && x.a0 === A.a0)) { histBreak(); s.arcs.push(A); save(); }
+        GD.sel = GD.selP = -1; GD.selA = s.arcs.findIndex(x => x.u === A.u && x.v === A.v && x.r === A.r && x.kat === A.kat && x.a0 === A.a0);
+        kbDone(); return;
+      }
+      if (!GD.kbA) { GD.kbA = { u: c.u, v: c.v }; kbShow(); return; }
+      const L = kbLine();
+      GD.kbA = null;
+      if (L && L.e > L.s) { histBreak(); gdAddLine(s, L); GD.sel = GD.selA = GD.selP = -1; save(); kbDone(); }
+      else kbShow();
+      return;
+    }
+    if (e.key === " ") {
+      e.preventDefault();
+      const c = GD.kb || (GD.kb = { u: 0, v: 0 });
+      const pi = s.posts.findIndex(P => { const [cu, cv] = gdPostC(P); return Math.abs(cu - c.u) < 0.6 && Math.abs(cv - c.v) < 0.6; });
+      const ai = s.arcs.findIndex(A => A.u === c.u && A.v === c.v);
+      const li = s.lines.findIndex((L, j) => { const r = res[j], w = L.o === "h" ? [c.u, c.v] : [c.v, c.u]; return w[1] === L.a && w[0] >= r.start && w[0] <= r.end; });
+      GD.sel = GD.selA = GD.selP = -1;
+      if (pi >= 0) GD.selP = pi; else if (ai >= 0) GD.selA = ai; else if (li >= 0) GD.sel = li;
+      kbDone();
+      return;
+    }
+    if (e.key === "Escape" && GD.kbA) { GD.kbA = null; kbShow(); }
+  });
+  // stara siatka miała fokus (przerysowanie po klawiszu albo po odpowiedzi serwera) – nowa go przejmuje
+  const boxFokus = GD.kbFocus || !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("gd-grid"));
+  if (boxFokus) { GD.kbFocus = false; queueMicrotask(() => box.isConnected && box.focus()); }  // po wstawieniu nowej siatki (rAF stoi w karcie w tle)
+  return el("div", { class: "bin-gridwrap" }, el("div", { class: "hint" }, tr("tył")), box, el("div", { class: "hint" }, tr("przód")),
+    el("div", { class: "hint kb-hint", id: kbId }, tr("Z klawiatury: strzałki – kursor (o jeden dalej – ścianka), Enter – początek i koniec przegródki, łuk i słupek od razu w kursorze; spacja – zaznacz element pod kursorem; R – obróć łuk; Delete – usuń; Esc – odznacz.")));
 }
 // Delete / Esc w zakładce przegródek (poza polami formularza)
 document.addEventListener("keydown", e => {
   if (typeof state === "undefined" || state.tab !== "gd" || (e.target.closest && e.target.closest("input, select, textarea"))) return;
   const s = state.gd && state.gd[state.gdCur];
   if (!s) return;
-  if (e.key === "Delete" && (GD.sel >= 0 || GD.selA >= 0 || GD.selP >= 0)) { e.preventDefault(); gdDelete(s); }
+  const kb = !!(e.target.classList && e.target.classList.contains("gd-grid"));  // fokus zostaje w siatce po przerysowaniu
+  if (e.key === "Delete" && (GD.sel >= 0 || GD.selA >= 0 || GD.selP >= 0)) { e.preventDefault(); GD.kbFocus = kb; gdDelete(s); }
   const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];  // w górę = do tyłu
-  if (mv && GD.selA >= 0) { e.preventDefault(); const i = gdInstances().find(x => x.key === state.gdCur); if (i) gdMoveArc(s, gdGeo(i.fam, i.d), ...mv); }
-  if ((e.key === "r" || e.key === "R") && GD.selA >= 0 && !e.ctrlKey && !e.metaKey) { e.preventDefault(); gdArcSet(s, { a0: (s.arcs[GD.selA].a0 + 90) % 360 }); }
-  if (e.key === "Escape" && (GD.sel >= 0 || GD.selA >= 0 || GD.selP >= 0)) { GD.sel = GD.selA = GD.selP = -1; renderResult(); }
+  if (mv && GD.selA >= 0) { e.preventDefault(); GD.kbFocus = kb; const i = gdInstances().find(x => x.key === state.gdCur); if (i) gdMoveArc(s, gdGeo(i.fam, i.d), ...mv); }
+  if ((e.key === "r" || e.key === "R") && GD.selA >= 0 && !e.ctrlKey && !e.metaKey) { e.preventDefault(); GD.kbFocus = kb; gdArcSet(s, { a0: (s.arcs[GD.selA].a0 + 90) % 360 }); }
+  if (e.key === "Escape" && (GD.sel >= 0 || GD.selA >= 0 || GD.selP >= 0)) { GD.kbFocus = kb; GD.sel = GD.selA = GD.selP = -1; renderResult(); }
 });

@@ -168,7 +168,7 @@ function binButton(st, l, ci, k) {
   return el("button", { class: "small", title: tr("Zaprojektuj pojemniki gridfinity dla tej szuflady ({n} szt.)", { n }), onclick: () => {
     state.binCur = key; state.tab = "bins"; BIN.sel = -1; update();
     const r = document.getElementById("result");
-    if (r) r.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (r) r.scrollIntoView({ behavior: SMOOTH(), block: "start" });
   } }, "✎ " + n);
 }
 // kopia warstwy / zestawu: układy kopiowanych egzemplarzy (klucze „i:<zestaw>:<warstwa>:” → nowe id)
@@ -601,7 +601,46 @@ function binGridEl(set, rerender) {
     if (w <= 8 && d <= 8 && binFree(set, x, y, w, d)) { BIN.sel = binAdd(set, x, y, w, d); save(); }
     rerender();
   });
-  return el("div", { class: "bin-gridwrap" }, el("div", { class: "hint" }, tr("tył")), g, el("div", { class: "hint" }, tr("przód")));
+  // klawiatura (przegląd wg wytycznych Vercel 2026-12-02: przeciąganie musi mieć zamiennik): kursor kratki BIN.kb
+  // { a, b } – strzałki przesuwają, Shift + strzałki rozciągają zaznaczenie, Enter / spacja – nowy pojemnik w zaznaczeniu
+  // albo wybór pojemnika pod kursorem; Delete i Esc – jak dotąd (keydown na dokumencie)
+  g.tabIndex = 0;
+  g.setAttribute("role", "application");
+  g.setAttribute("aria-label", tr("Siatka płyty z pojemnikami"));
+  const kbId = "binkb" + Math.random().toString(36).slice(2, 8);
+  g.setAttribute("aria-describedby", kbId);
+  const kbClamp = ([x, y]) => [Math.max(0, Math.min(gc - 1, x)), Math.max(0, Math.min(gr - 1, y))];
+  const kbShow = () => {
+    if (!BIN.kb) BIN.kb = { a: [0, 0], b: [0, 0] };
+    BIN.kb.a = kbClamp(BIN.kb.a); BIN.kb.b = kbClamp(BIN.kb.b);
+    BIN.pick = BIN.kb; show(); BIN.pick = null; pick.classList.add("kb");
+  };
+  g.addEventListener("focus", () => { if (g.matches(":focus-visible")) kbShow(); });  // kursor tylko przy pracy klawiaturą
+  g.addEventListener("blur", () => { if (!BIN.pick) pick.hidden = true; });
+  g.addEventListener("keydown", e => {
+    const kier = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];  // góra = tył
+    if (kier) {
+      e.preventDefault();
+      const kb = BIN.kb || (BIN.kb = { a: [0, 0], b: [0, 0] });
+      kb.b = kbClamp([kb.b[0] + kier[0], kb.b[1] + kier[1]]);
+      if (!e.shiftKey) kb.a = kb.b.slice();
+      kbShow();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const kb = BIN.kb || (BIN.kb = { a: [0, 0], b: [0, 0] });
+      BIN.pick = kb; const [x, y, w, d] = rect(); BIN.pick = null;
+      const pod = set.items.findIndex(it => kb.b[0] >= it.x && kb.b[0] < it.x + it.w && kb.b[1] >= it.y && kb.b[1] < it.y + it.d);
+      if (w === 1 && d === 1 && pod >= 0) BIN.sel = BIN.sel === pod ? -1 : pod;
+      else if (w <= 8 && d <= 8 && binFree(set, x, y, w, d)) { BIN.sel = binAdd(set, x, y, w, d); save(); }
+      else return;
+      BIN.kbFocus = true; rerender();
+    }
+  });
+  // stara siatka miała fokus (przerysowanie po klawiszu albo po odpowiedzi serwera) – nowa go przejmuje
+  const gFokus = BIN.kbFocus || !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("bin-grid"));
+  if (gFokus) { BIN.kbFocus = false; queueMicrotask(() => g.isConnected && g.focus()); }  // po wstawieniu nowej siatki (rAF stoi w karcie w tle)
+  return el("div", { class: "bin-gridwrap" }, el("div", { class: "hint" }, tr("tył")), g, el("div", { class: "hint" }, tr("przód")),
+    el("div", { class: "hint kb-hint", id: kbId }, tr("Z klawiatury: strzałki – kursor, Shift + strzałki – rozmiar, Enter – nowy pojemnik albo wybór pojemnika pod kursorem, Delete – usuń, Esc – odznacz.")));
 }
 
 // formularz: wybrany pojemnik albo wzór nowych
@@ -821,6 +860,7 @@ document.addEventListener("keydown", e => {
   if (typeof state === "undefined" || state.tab !== "bins" || BIN.sel < 0 || !BIN.box || !BIN.box.isConnected) return;
   const tag = (e.target && e.target.tagName) || "";
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(tag) || (e.target && e.target.isContentEditable)) return;  // pisanie w polu
+  if (e.target && e.target.classList && e.target.classList.contains("bin-grid")) BIN.kbFocus = true;  // fokus zostaje w siatce
   if (e.key === "Delete") { e.preventDefault(); binDeleteSel(); }
   else if (e.key === "Escape") { BIN.sel = -1; renderBins(BIN.box); }
 });
@@ -874,11 +914,11 @@ function renderBins(box) {
     el("label", { class: "bin-choose" }, el("b", {}, tr("Szuflada / skrzynka")),
       sel(set.key, opts, v => { state.binCur = v === "+" ? binNewManual(set.t, scopeTag()) : v; BIN.sel = -1; save(); rerender(); })),
     manual ? el("div", { class: "row" },
-      sel(t.typ, [["d", tr("szuflada")], ["s", tr("skrzynka")]], v => setT("typ", v)),
-      sel(t.fam, ["S", "M", "L", "XL"].map(f => [f, f]), v => setT("fam", v)),
-      sel(t.d, [3, 4, 5, 6, 7].map(d => [d, String(d)]), v => setT("d", +v)),
-      sel(t.h, (t.fam === "XL" ? [1] : [1, 2, 4]).map(h => [h, h + "F"]), v => setT("h", +v)),
-      binPlates(t).length > 1 && set.plate !== "gen" ? sel(t.plyta, binPlates(t), v => setT("plyta", v)) : null) : null,  // „gridbox” tylko z projektu
+      sel(t.typ, [["d", tr("szuflada")], ["s", tr("skrzynka")]], v => setT("typ", v), { "aria-label": tr("Cel układu – rodzaj") }),
+      sel(t.fam, ["S", "M", "L", "XL"].map(f => [f, f]), v => setT("fam", v), { "aria-label": tr("Cel układu – szerokość") }),
+      sel(t.d, [3, 4, 5, 6, 7].map(d => [d, String(d)]), v => setT("d", +v), { "aria-label": tr("Cel układu – głębokość") }),
+      sel(t.h, (t.fam === "XL" ? [1] : [1, 2, 4]).map(h => [h, h + "F"]), v => setT("h", +v), { "aria-label": tr("Cel układu – wysokość") }),
+      binPlates(t).length > 1 && set.plate !== "gen" ? sel(t.plyta, binPlates(t), v => setT("plyta", v), { "aria-label": tr("Cel układu – płyta") }) : null) : null,  // „gridbox” tylko z projektu
     el("div", { class: "hint" }, tr("Płyta {c} × {r} kratek · pojemniki do {h} jedn. wysokości (z rantem)", { c: gc, r: gr, h: binMaxH(t, true) })),
     cur ? chk(!set.off, tr("na listę części i do widoku 3D (× {n} – ilość zestawu)", { n: cur.qty }), v => { set.off = !v; save(); rerender(); }) : null,
     manual ? el("label", { class: "bin-row" }, el("span", {}, tr("ilość na liście części")), num(+set.qty || 0, v => { set.qty = v; save(); rerender(); }, 0, 999)) : null,

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f4f2">
 <title>Konfigurator VAULT</title>
 <style>
 :root {
@@ -33,6 +34,8 @@ details.menu > summary:hover, details.menu[open] > summary { border-color: var(-
 .drawer-overlay { position: fixed; inset: 0; z-index: 35; background: color-mix(in srgb, var(--bg) 55%, transparent); }
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 36; width: min(440px, 100%); overflow: auto; padding: 12px 16px 24px;
   background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 30px rgba(0, 0, 0, .2); }
+/* przewinięcie do końca panelu, listy albo kreatora nie przewija strony pod spodem (przegląd wg wytycznych Vercel 2026-12-02) */
+.drawer, .wiz-main, .lab-list, .lab-picker, .extras-search, .viz-overlay { overscroll-behavior: contain; }
 .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .drawer-head h2 { margin: 0; }
 .drawer .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; white-space: normal; }
@@ -148,6 +151,7 @@ body.viz-docked:has(main.side-off) { --dockw: max(420px, calc(100vw - 740px)); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+table { font-variant-numeric: tabular-nums; }  /* cyfry równej szerokości – kolumny ilości, czasu i gramów się nie rozjeżdżają */
 td.q { text-align: right; font-weight: 600; white-space: nowrap; }
 td .path { color: var(--muted); font-size: 11px; }
 /* długie nazwy plików generowanych (etykiety z napisem, fronty z logo) łamią się w dowolnym miejscu – bez tego tabela
@@ -213,6 +217,9 @@ td.done-cell input { width: 48px; }
 td.done-cell button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 .done-sum { margin-top: 6px; align-items: center; }
 .done-sum progress { width: 140px; }
+.plate-row { align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.plate-btn { font-variant-numeric: tabular-nums; min-width: 34px; }
+.plate-btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .asm-stack h4 { margin: 14px 0 6px; }
 ol.asm { margin: 0; padding-left: 22px; }
 .asm-step { margin-bottom: 10px; }
@@ -283,6 +290,19 @@ tr.grp td { background: var(--chip); font-weight: 600; }
 .bin-pick { position: absolute; box-sizing: border-box; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent);
   display: flex; align-items: center; justify-content: center; font-size: 11px; pointer-events: none; }
 .bin-pick.bad { border-color: var(--warn); background: var(--warn-bg); }
+.bin-pick.kb { border-style: solid; z-index: 2; }
+/* telefon: bez opóźnienia i powiększania przy szybkich stuknięciach, podświetlenie stuknięcia w kolorze akcentu */
+button, a, select, summary, label, input, .help { touch-action: manipulation; -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 25%, transparent); }
+/* link „Przejdź do treści” – widoczny tylko z klawiatury (Tab na początku strony) */
+.skip-link { position: absolute; left: 8px; top: -48px; z-index: 100; padding: 6px 12px; background: var(--panel); color: var(--ink); border: 2px solid var(--accent); border-radius: 6px; }
+.skip-link:focus { top: 8px; }
+/* pole w tabeli z fokusem nie chowa się pod przyklejonym nagłówkiem (th sticky) */
+td :is(input, button, a, select) { scroll-margin-top: 40px; }
+.gd-kb { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); border-radius: 50%; pointer-events: none; z-index: 3; }
+.gd-kb.anchor { background: var(--accent); }
+.kb-hint { display: none; max-width: 520px; }
+.bin-gridwrap:focus-within .kb-hint { display: block; }
+.bin-grid:focus-visible, .gd-grid:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 a { color: inherit; }
 .summary { margin-bottom: 8px; }
 .extras-search { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; margin: 6px 0; }
@@ -391,6 +411,7 @@ td.est.geom { color: var(--muted); }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main" data-tr>Przejdź do treści</a>
 <header>
   <!-- jeden wiersz: nazwa z wersją, menu Projekt i Ustawienia (od 1.1.29, zgłoszenie nr 9 – wcześniej dwa wiersze opcji) -->
   <div class="hdr">
@@ -406,6 +427,9 @@ td.est.geom { color: var(--muted); }
           <button id="btnNew" data-tr>Nowy projekt</button>
           <button id="btnSave" data-tr>Zapisz projekt</button>
           <button id="btnLoad" data-tr>Wczytaj projekt</button>
+          <button id="btnShareLink" data-tr data-tr-title="Link do wersji online z całym projektem (zestawy, kolory, pojemniki, etykiety) – bez Twojego postępu druku i zakupów. Projekt jest w samym linku, nie na serwerze.">Kopiuj link do projektu</button>
+          <button id="btnShareCode" data-tr data-tr-title="Ten sam projekt jako krótszy tekst do wklejenia w innym konfiguratorze.">Kopiuj kod projektu</button>
+          <button id="btnShareLoad" data-tr>Wczytaj z linku albo kodu…</button>
         </div>
       </details>
       <input type="file" id="fileLoad" accept=".json" hidden>
@@ -441,6 +465,22 @@ td.est.geom { color: var(--muted); }
   </label>
   <label class="field" data-tr-title="Wyłącz, jeśli etykiet nie drukujesz albo robisz je w zakładce „Etykiety” (te zostają na liście)."><input type="checkbox" id="optLabels"> <span data-tr>puste etykiety (Label) na liście części</span></label>
   <label class="field" data-tr-title="Pudełko z Twojej biblioteki z zalanymi otworami na piny przegródek – tylko szuflady S, M i L bez przegródek Grid Dividers. Konfigurator tworzy je przy przygotowaniu wydruku (tylko na własny użytek)."><input type="checkbox" id="optNoHoles"> <span data-tr>pudełka szuflad bez otworów na piny (gdy bez przegródek)</span></label>
+  <label class="field"><span><span data-tr>Zaślepki frontu:</span><span class="help" tabindex="0" role="img" data-tr-tip="Zaślepka z Twojej biblioteki powiększona w poziomie, żeby ciaśniej siedziała w pogłębieniu frontu Ø 10 mm (zaślepka USSA ma Ø 9,84). +2 % i +3 % to wcisk – dla drukarek, które drukują wałki za cienko. Konfigurator tworzy ją przy przygotowaniu wydruku (tylko na własny użytek); jeszcze niesprawdzone wydrukiem.">?</span></span>
+    <select id="optCapFit">
+      <option value="0" data-tr>jak w pliku</option>
+      <option value="1">+1 % (Ø 9,94)</option>
+      <option value="2">+2 % (Ø 10,04)</option>
+      <option value="3">+3 % (Ø 10,13)</option>
+    </select>
+  </label>
+  <label class="field"><span><span data-tr>Pręty zawiasów skrzynek:</span><span class="help" tabindex="0" role="img" data-tr-tip="Trzon pręta z Twojej biblioteki pogrubiony (łeb bez zmian), żeby mniej latał w otworach zawiasów Ø 8,3 mm i nie wypadał; wieko chodzi ciaśniej. Pręt USSA ma Ø 7,9. Konfigurator tworzy go przy przygotowaniu wydruku (tylko na własny użytek); jeszcze niesprawdzone wydrukiem.">?</span></span>
+    <select id="optRodFit">
+      <option value="0" data-tr>jak w pliku</option>
+      <option value="1">+1 % (Ø 7,98)</option>
+      <option value="2">+2 % (Ø 8,06)</option>
+      <option value="3">+3 % (Ø 8,14)</option>
+    </select>
+  </label>
   <label class="field" data-tr-title="1.0 = Bambu Lab H2S, basic settings (wg arkusza USSA). Wolniejsza drukarka/profil → większa wartość."><span data-tr>Mnożnik czasu:</span>
     <input type="number" id="optSpeed" min="0.2" max="5" step="0.1" style="width:64px">
   </label>
@@ -479,16 +519,19 @@ td.est.geom { color: var(--muted); }
     <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> – <span data-tr>cofnij / ponów zmianę w projekcie (poza polami tekstowymi)</span></li>
     <li><kbd>Delete</kbd> – <span data-tr>usuń zaznaczony pojemnik (zakładka pojemników)</span></li>
     <li><kbd>Esc</kbd> – <span data-tr>zamknij okno (pomoc, ustawienia, kreator, widok 3D) albo odznacz pojemnik</span></li>
+    <li><kbd>Tab</kbd> – <span data-tr>do siatki pojemników albo przegródek: strzałki – kursor, Enter – wstaw, spacja – zaznacz, Delete – usuń (podpowiedź pod siatką)</span></li>
   </ul>
   <h3 data-tr>Widok 3D</h3>
   <p class="hint" data-tr>Lewy przycisk – obrót, prawy – przesuwanie, kółko – przybliżenie, dwuklik – widok domyślny, kliknięcie frontu – otwarcie szuflady albo skrzynki. Suwak „Rozsunięcie” rozkłada wieżę na części.</p>
   <h3 data-tr>Projekt</h3>
+  <p class="hint" data-tr>Otwarta zakładka jest w adresie strony (np. #job) – taki link otwiera od razu tę zakładkę, a „Wstecz” w przeglądarce wraca do poprzedniej.</p>
   <p class="hint" data-tr>Projekt zapisuje się sam w tej przeglądarce. „Projekt → Zapisz projekt” zapisuje go do pliku – na kopię albo do przeniesienia na inny komputer. Instrukcje montażu USSA (PDF) są w Ustawieniach, a przy częściach na liście – odnośniki do właściwych stron.</p>
 </aside>
 <div id="updBox"></div>
 <div id="newsBox"></div>
+<div id="shareBox"></div>
 
-<main>
+<main id="main" tabindex="-1">
   <section class="card" id="side">
     <div class="side-head">
       <h2 data-tr>Zestawy (stosy)</h2>
@@ -504,7 +547,7 @@ td.est.geom { color: var(--muted); }
     <p class="hint" data-tr>Każdy zestaw to jedna wieża modułów o wspólnej głębokości. Wynik po prawej pokazuje wybrany zestaw albo – przełącznikiem nad zakładkami – cały projekt, razy ilość zestawów.</p>
     <h3 data-tr>Dodatkowe pliki</h3>
     <p class="hint" data-tr>Np. podpory ręczne (Manual Supports), zapasowe części.</p>
-    <input type="search" id="extraSearch" data-tr-placeholder="szukaj pliku…" style="width:100%">
+    <input type="search" id="extraSearch" spellcheck="false" autocomplete="off" data-tr-placeholder="szukaj pliku…" style="width:100%">
     <div class="extras-search" id="extraResults" hidden></div>
     <div id="extrasList"></div>
   </section>
@@ -540,7 +583,7 @@ td.est.geom { color: var(--muted); }
   <a href="https://github.com/rawel2/Vault-Konfigurator-wydania/releases/latest" target="_blank" rel="noopener" data-tr>Instrukcja i aktualizacje</a>
 </footer>
 
-<script>window.VAULT_WEB = {"wersja": "1.1.47", "commit": "88725ae"};</script>
+<script>window.VAULT_WEB = {"wersja": "1.1.48", "commit": "292cc18"};</script>
 <script>
   // pliki z danymi zmieniają się po skanowaniu – wczytuj je zawsze świeże (bez pamięci podręcznej przeglądarki)
   for (const f of ["katalog.js", "dane_druku.js", "drukarki.js", "tlumaczenia.js"])
@@ -620,6 +663,8 @@ const DOC_REFS = [
   [/^01\. drawers\/.*\/modules\//, [["02", 7]]],
   [/^01\. drawers\/.*\/boxes\//, [["02", 3], ["02", 6]]],
   [/facade cap\.stl$/, [["02", 6]]],
+  [/^@poprawki\/zaslepka/, [["02", 6]]],
+  [/^@poprawki\/prety/, [["03", 4]]],
   [/^01\. drawers\/.*facade/, [["02", 1], ["02", 6]]],
   [/key cap\.stl$|\/key \(turn on supports\)\.stl$|hidden key/, [["02", 1]]],
   [/springs\.stl$/, [["02", 2]]],
@@ -777,9 +822,10 @@ const newStack = n => ({
   roof: "grid", topHandle: false,
   mods: { base: false, baseSplit: false, wheels: false, feet: false, casters: false, backbone: "none", pegboard: "none", wall: false, handleStatic: false, handlePull: false }
 });
-const defaultState = () => ({ lang: "auto", theme: "auto", stacks: [newStack(1)], current: 0, key: "normal", keyPrint: true, rails: "always", extras: [], tab: "print", speed: 1, price: 80,
+const defaultState = () => ({ lang: "auto", theme: "auto", stacks: [newStack(1)], current: 0, key: "normal", keyPrint: true, capFit: 0, rodFit: 0, rails: "always", extras: [], tab: "print", speed: 1, price: 80,
   job: { printer: "h2s", bed: [340, 320, 340], gap: 5, copy: true, make3mf: true, project: false, clean: false }, colors: {},
   done: {},  // wydrukowane sztuki {plik: n} – licznik przy pozycjach „Do druku”
+  bought: {},  // kupione elementy niedrukowane {klucz: sztuk} – „Niedrukowane” (2026-12-02)
   news: [] });  // news: identyfikatory komunikatów startowych zamkniętych z „nie pokazuj więcej”
 let state = defaultState();
 // ustawienia tego komputera, nie projektu – przy wczytaniu pliku zostają, jeśli plik ich nie ma
@@ -937,17 +983,19 @@ class Bom {
     }
   }
   // pojemnik gridfinity z zakładki „Pojemniki gridfinity” – pliku nie ma w bibliotece, generuje go serwer (gen = parametry)
-  addGen(group, label, file, qty, gen) {
+  addGen(group, label, file, qty, gen, note) {
     if (!qty) return;
     const e = this.parts.get(file) || { file, gen, missing: false, qty: 0, groups: new Set(), labels: new Set(), notes: new Set() };
     e.qty += qty; e.groups.add(group); e.labels.add(label);
+    if (note) e.notes.add(tr(note));
     this.parts.set(file, e);
   }
   hwAdd(name, qty, note, v) {
     if (!qty) return;
     const refs = (typeof HW_REFS !== "undefined" && HW_REFS[note]) || [];
+    const key = name + (v ? JSON.stringify(v) : "");  // klucz „kupione” niezależny od języka
     name = tr(name, v);
-    const e = this.hw.get(name) || { name, qty: 0, notes: new Set(), refs: [] };
+    const e = this.hw.get(name) || { name, key, qty: 0, notes: new Set(), refs: [] };
     e.qty += qty; if (note) e.notes.add(tr(note, v));
     e.refs.push(...refs);
     this.hw.set(name, e);
@@ -974,6 +1022,25 @@ function boxGen(fam, d, h, ins) {
 // to samo co pudelka.nazwa w Pythonie
 const boxGenName = p => { const m = /\/([SML])(\d)\/Boxes\/[SML]\d Box (\d)F\.stl$/i.exec(p.plik); return `pudelko_${m[1].toUpperCase()}${m[2]}_${m[3]}F_` + (p.plyta ? "plyta" : "bez_otworow"); };
 const boxGenFile = p => { const f = "@pudelka/" + boxGenName(p) + ".stl"; if (typeof BIN_GEN !== "undefined") BIN_GEN.set(f, p); return f; };
+
+// Poprawki pasowania (poprawki.py, 2026-12-02, pomysł z VAULTaway; pochodne tylko na własny użytek): zaślepka frontu
+// powiększona w poziomie o 1–3 % (Ustawienia: state.capFit), trzon pręta zawiasu pogrubiony o 1–3 % (state.rodFit).
+const FIT_GEN_VER = 38;  // pojemniki.WERSJA z poprawki.py – starszy serwer: części z pliku USSA
+function fitGen(rodzaj, rx) {
+  const proc = Math.round(+(rodzaj === "zaslepka" ? state.capFit : state.rodFit) || 0);
+  if (!(proc >= 1 && proc <= 3) || (SERVER.ok && (SERVER.pojemnikiWer || 1) < FIT_GEN_VER)) return null;
+  const plik = findAll(rx)[0];
+  return plik ? { typ: "poprawka", rodzaj, plik, proc } : null;
+}
+// to samo co poprawki.nazwa w Pythonie
+const fitGenName = p => p.rodzaj === "zaslepka" ? `zaslepka_frontu_${p.proc}proc` : `prety_zawiasow_${/(S-M|L-XL) Rods\.stl$/i.exec(p.plik)[1].toUpperCase()}_${p.proc}proc`;
+const fitGenFile = p => { const f = "@poprawki/" + fitGenName(p) + ".stl"; if (typeof BIN_GEN !== "undefined") BIN_GEN.set(f, p); return f; };
+// część z pliku USSA albo jej wersja z poprawką pasowania (ta sama ilość i uwaga)
+function addFit(b, rodzaj, G, label, rx, qty, opts) {
+  const fg = fitGen(rodzaj, rx);
+  if (!fg) return b.add(G, label, rx, qty, opts);
+  b.addGen(G, tr(label, opts && opts.v) + " +" + fg.proc + " %", fitGenFile(fg), qty, fg, opts && opts.note);
+}
 
 function addDrawer(b, m, fam, d, h, multiBox, where, k = 0) {
   const w = fam.toLowerCase(), G = "Szuflady", v = { fam, d, h };
@@ -1018,7 +1085,7 @@ function addDrawer(b, m, fam, d, h, multiBox, where, k = 0) {
   // (siatki3d.opis_frontu, 2026-10-24): S1F – 2 → 1 zaślepka; S2F/S4F, M1F, L1F, XL – 4 → 3; M i L 2F/4F – 6 → 5
   // (tyle, ile śrub M4 × 14 – 6 na front 2F/4F). Zgłoszenie nr 2 przyjęło 3 dla wszystkich poza S1F.
   const caps = fam === "S" && h === 1 ? 1 : (fam === "M" || fam === "L") && h > 1 ? 5 : 3;
-  b.add(G, "zaślepka frontu", R`^01\. drawers/07\. universal/facade cap\.stl$`, caps * m, { note: "S1F – 1 na front, M i L 2F/4F – 5, pozostałe – 3 (pogłębienia śrub poza etykietą)" });
+  addFit(b, "zaslepka", G, "zaślepka frontu", R`^01\. drawers/07\. universal/facade cap\.stl$`, caps * m, { note: "S1F – 1 na front, M i L 2F/4F – 5, pozostałe – 3 (pogłębienia śrub poza etykietą)" });
   b.add(G, "etykieta", R`^01\. drawers/07\. universal/label\.stl$`, m);
   const ins = insOf(where, k);
   if (insGrid(ins) && !(ins === "gridbox" && gb)) {
@@ -1091,7 +1158,7 @@ function addSustainer(b, m, fam, d, h, col) {
   b.add(G, "zamek – część wewn.", new RegExp(U + "locks/lock inner part\\.stl$"), locks);
   b.add(G, "zamek – część zewn.", new RegExp(U + "locks/lock outer part " + (h === 1 ? "1f" : "2-4f") + "\\.stl$"), locks);
   b.add(G, "piny zamka", new RegExp(U + "locks/1 set of pins for 1 lock\\.stl$"), locks, { note: "plik = komplet na 1 zamek" });
-  b.add(G, "pręty zawiasów", new RegExp(U + "rods/" + (fam === "S" || fam === "M" ? "s-m" : "l-xl") + " rods\\.stl$"), m, { note: "plik = 2 szt." });
+  addFit(b, "pret", G, "pręty zawiasów", new RegExp(U + "rods/" + (fam === "S" || fam === "M" ? "s-m" : "l-xl") + " rods\\.stl$"), m, { note: "plik = 2 szt." });
   // etykieta: front 1F ma krótką wnękę (37,7 mm) na „Label for Sustainers”, fronty 2F i 4F – taką jak szuflady (47,6 mm)
   // na Label.stl (zmierzone w plikach frontów 2026-10-27, zgłoszenie użytkownika; wcześniej wszędzie etykieta skrzynki)
   if (h === 1) b.add(G, "etykieta skrzynki", new RegExp(U + "label for sustainers\\.stl$"), m);
@@ -1259,10 +1326,10 @@ function addLayerMods(b, st, l, m) {
   if (wallOn(st)) {  // w miejscu kręgosłupa (patrz formularz „Tył wieży”); tylko w wieży bez skrzynek
     const hs = boardsFor(h0, has(rxWall));
     for (const h of hs) b.add(G, "uchwyt ścienny {W}{h}F", rxWall(h), m, split(hs, h0, { W, h }));
-    // część 2 (na ścianie) – jedna na otwór w uchwycie (pomiar plików 2026-11-01): 1F bez otworu, 2F jeden (L – dwa
-    // obok siebie), 4F dwa rzędy; do 2026-11-01 liczona jedna na uchwyt
-    const hooks = hs.reduce((s, h) => s + (h === 1 ? 0 : (h === 4 ? 2 : 1) * (W === "L" ? 2 : 1)), 0);
-    b.add(G, "uchwyt ścienny – część 2", new RegExp(MOD_DIR + "wall mounts/wall mount second part\\.stl$"), hooks * m, { note: "jedna na otwór w uchwycie (1F – bez otworu)" });
+    // część 2 (na ścianie) – jedna na gniazdo w uchwycie (pomiar plików 2026-11-01 i 2026-12-02): 1F i 2F jedno, 4F dwa
+    // rzędy, L i XL – dwa obok siebie; gniazdo 1F jest otwarte od dolnej krawędzi (do 2026-12-02 liczone 0)
+    const hooks = hs.reduce((s, h) => s + (h === 4 ? 2 : 1) * (W === "L" || W === "XL" ? 2 : 1), 0);
+    b.add(G, "uchwyt ścienny – część 2", new RegExp(MOD_DIR + "wall mounts/wall mount second part\\.stl$"), hooks * m, { note: "jedna na gniazdo w uchwycie" });
     b.hwAdd("Kołki/wkręty do ściany", m, "ilość i typ wg ściany");
     // do modułów – długie śruby w otworach przy bokach uchwytu (Mounting Instructions krok 8): 2 na bok na każde F,
     // L i XL (dwa moduły S/M obok siebie) – dwa razy tyle (otwory Ø 3,8 policzone w plikach S/M/L/XL 1F–4F, 2026-11-05)
@@ -1368,8 +1435,8 @@ const el = (tag, attrs = {}, ...kids) => {
   for (const k of kids.flat()) if (k != null) n.append(k);
   return n;
 };
-const sel = (value, options, onchange) =>
-  el("select", { onchange: e => onchange(e.target.value) }, options.map(([v, t]) => el("option", { value: v, selected: String(v) === String(value) }, t)));
+const sel = (value, options, onchange, attrs = {}) =>
+  el("select", { ...attrs, onchange: e => onchange(e.target.value) }, options.map(([v, t]) => el("option", { value: v, selected: String(v) === String(value) }, t)));
 const num = (value, onchange, min = 0, max = Infinity) => el("input", { type: "number", min, ...(isFinite(max) ? { max } : {}),
   value: Math.min(value, max), onchange: e => onchange(Math.min(max, Math.max(min, parseInt(e.target.value) || 0))) });
 // podpowiedź „?” z dymkiem (CSS ::after z data-tip) – tekst już przetłumaczony
@@ -1384,7 +1451,57 @@ document.addEventListener("click", e => {
   if (h) { helpSide(e); h.classList.toggle("open"); e.preventDefault(); }
 });
 // nazwa pola z podpowiedzią tuż za nią („Wkład: ? [pole]”) – „?” nie spada do osobnej linii w wąskiej kolumnie
-const lab = (text, tip) => el("span", { class: "lab" }, text, help(tip));
+const lab = (text, tip) => el("span", { class: "lab", ...(typeof text === "string" ? { "data-name": text.replace(/:\s*$/, "") } : {}) }, text, help(tip));
+
+// Nazwy pól i przycisków dla czytników ekranu (przegląd wg Web Interface Guidelines Vercel, 2026-12-02): napis lab() przed
+// polem staje się jego nazwą (aria-label) i kliknięcie w niego przenosi fokus na pole; pole tylko z dymkiem (title) albo
+// z podpowiedzią (placeholder) i przycisk z samą ikoną (▲ ✕ ↶ …) dostają aria-label z dymku. Ustawione automatycznie
+// (data-a11y) odświeżają się po zmianie języka; własne aria-label i <label> zostają nietknięte.
+const A11Y_CTL = "input:not([type=hidden]), select, textarea";
+// systemowe „ogranicz ruch” (prefers-reduced-motion) – przewijanie bez animacji, okno 3D bez animacji otwierania
+const REDUCED_MQ = matchMedia("(prefers-reduced-motion: reduce)"), REDUCED = () => REDUCED_MQ.matches;
+const SMOOTH = () => REDUCED() ? "auto" : "smooth";
+function a11yName(n, name, src = "t") {  // src: l – napis lab(), t – dymek albo podpowiedź
+  if (!name) return;
+  if (n.hasAttribute("aria-label") && !n.hasAttribute("data-a11y")) return;
+  if (n.getAttribute("aria-label") !== name) n.setAttribute("aria-label", name);
+  n.setAttribute("data-a11y", src);
+}
+function a11yFix(root = document.body) {
+  for (const s of root.querySelectorAll("span.lab[data-name]")) {
+    let c = null;
+    for (let n = s.nextElementSibling; n && !c && !n.matches("span.lab"); n = n.nextElementSibling) c = n.matches(A11Y_CTL) ? n : n.querySelector(A11Y_CTL);
+    if (!c || c.closest("label")) continue;
+    if (!c.id) c.id = "pole" + (++a11yFix.n);
+    s.dataset.for = c.id;
+    a11yName(c, s.dataset.name, "l");
+  }
+  for (const c of root.querySelectorAll(A11Y_CTL)) {
+    if (c.closest("label") || (c.id && document.querySelector(`label[for="${c.id}"]`)) || c.getAttribute("data-a11y") === "l") continue;
+    a11yName(c, c.title || c.placeholder || a11yPrev(c));
+  }
+  for (const b of root.querySelectorAll("button[title]")) if (!/[\p{L}\p{N}]{2,}/u.test(b.textContent)) a11yName(b, b.title);
+  // pola programu bez podpowiedzi Chrome i menedżera haseł (autocomplete="off"; własne ustawienie zostaje)
+  for (const c of root.querySelectorAll("input:not([autocomplete]):is([type=text], [type=search], [type=number], :not([type])), textarea:not([autocomplete])")) c.setAttribute("autocomplete", "off");
+}
+a11yFix.n = 0;
+// napis tuż przed polem w tym samym rzędzie („Drukarka:”, „Przegródki:”, nazwa grupy koloru) – ostatni tekst przed polem
+function a11yPrev(c) {
+  for (let n = c.previousSibling; n; n = n.previousSibling) {
+    if (n.nodeType === 1 && (n.matches(A11Y_CTL + ", button") || n.querySelector(A11Y_CTL))) return "";
+    const t = (n.nodeType === 1 && n.classList.contains("help") ? "" : n.textContent || "").replace(/[\s?]+$/, "").replace(/:$/, "").trim();
+    if (t) return t.length > 120 ? "" : t;
+  }
+  return "";
+}
+// wprost w wywołaniu obserwatora (paczka zmian po każdym przerysowaniu) – requestAnimationFrame stoi w karcie w tle;
+// aria-label, data-a11y i id nie są obserwowane, więc bez pętli
+new MutationObserver(() => a11yFix())
+  .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["title", "placeholder"] });
+document.addEventListener("click", e => {
+  const s = e.target.closest && e.target.closest("span.lab[data-for]");
+  if (s && !e.target.closest(".help")) document.getElementById(s.dataset.for)?.focus();
+});
 const chk = (checked, label, onchange, disabled = false) =>
   el("label", {}, el("input", { type: "checkbox", checked, disabled, onchange: e => onchange(e.target.checked) }), " " + label);
 
@@ -1521,9 +1638,9 @@ function renderLayer(st, l, i) {
   const layouts = allowedLayouts(l.type, i ? baseWidth(st) : null);
   const head = el("div", { class: "layer-head" },
     el("span", { class: "idx" }, i === 0 ? tr("Warstwa 1 (spód)") : tr("Warstwa {n}", { n: i + 1 })),
-    sel(l.type, [["D", tr("Szuflady")], ["S", tr("Skrzynki (Sustainers)")]], v => { l.type = v; update(); }),
-    sel(l.layout, layouts.map(x => [x, layoutLabel(x)]), v => { l.layout = v; l.cols = FAMILIES[v].map(() => newCol(l.height)); update(); }),
-    sel(l.height, allowedHeights(l.layout).map(h => [h, h + "F"]), v => { l.height = +v; l.cols.forEach(c => c.pattern = [l.height]); update(); }),
+    sel(l.type, [["D", tr("Szuflady")], ["S", tr("Skrzynki (Sustainers)")]], v => { l.type = v; update(); }, { "aria-label": tr("Warstwa {n} – rodzaj", { n: i + 1 }) }),
+    sel(l.layout, layouts.map(x => [x, layoutLabel(x)]), v => { l.layout = v; l.cols = FAMILIES[v].map(() => newCol(l.height)); update(); }, { "aria-label": tr("Warstwa {n} – układ", { n: i + 1 }) }),
+    sel(l.height, allowedHeights(l.layout).map(h => [h, h + "F"]), v => { l.height = +v; l.cols.forEach(c => c.pattern = [l.height]); update(); }, { "aria-label": tr("Warstwa {n} – wysokość", { n: i + 1 }) }),
     el("span", { class: "tools" },
       el("button", { class: "small", title: tr("w górę"), disabled: i === n - 1, onclick: () => { [st.layers[i], st.layers[i + 1]] = [st.layers[i + 1], st.layers[i]]; update(); } }, "▲"),
       el("button", { class: "small", title: tr("w dół"), disabled: i === 0, onclick: () => { [st.layers[i], st.layers[i - 1]] = [st.layers[i - 1], st.layers[i]]; update(); } }, "▼"),
@@ -1556,7 +1673,7 @@ function renderEditor() {
       el("div", { class: "row" }, el("button", { class: "primary", onclick: () => openWizard() }, tr("Kreator wieży…")),
         el("button", { onclick: () => { state.welcomeOff = true; save(); renderEditor(); } }, tr("Nie pokazuj")))));
   ed.append(el("div", { class: "row" },
-    el("input", { type: "text", value: st.name, onchange: e => { st.name = e.target.value || tr("Zestaw"); update(); } }),
+    el("input", { type: "text", value: st.name, "aria-label": tr("Nazwa zestawu"), autocomplete: "off", onchange: e => { st.name = e.target.value || tr("Zestaw"); update(); } }),
     el("label", {}, lab(tr("Ilość:"), tr("Ile takich samych wież budujesz – lista części mnoży wszystko przez tę liczbę.")), " ",
       num(st.qty, v => { st.qty = Math.max(1, v); update(); }, 1)),
     el("label", {}, lab(tr("Głębokość:"), tr("Głębokość wszystkich modułów wieży w kratkach gridfinity po 42 mm. Moduł jest o 20 mm dłuższy (np. 4 → 188 mm).")), " ",
@@ -1753,7 +1870,7 @@ function renderResult() {
         tb.append(el("tr", { class: "grp" }, el("td", { colspan: PL ? 5 : 4 }, tr(g)), el("td", { class: "q" }, PRINT ? `${fmtTime(gs[0])} · ${fmtG(gs[1])}` : "")));
       }
       const name = e.missing ? e.file.slice(1) : e.file.split("/").pop();
-      const path = e.missing ? tr("nie znaleziono pliku") : e.gen ? (e.file.startsWith("@przegrodki/") ? tr("generuje konfigurator (zakładka „Przegródki”)") : e.file.startsWith("@pudelka/") ? tr("generuje konfigurator z pudełka USSA z Twojej biblioteki") : e.file.startsWith("@etykiety/") || e.file.startsWith("@logo/") ? tr("generuje konfigurator (zakładka „Etykiety”)") : tr("generuje konfigurator (zakładka „Pojemniki gridfinity”)")) : e.file.split("/").slice(0, -1).join(" / ");
+      const path = e.missing ? tr("nie znaleziono pliku") : e.gen ? (e.file.startsWith("@przegrodki/") ? tr("generuje konfigurator (zakładka „Przegródki”)") : e.file.startsWith("@pudelka/") ? tr("generuje konfigurator z pudełka USSA z Twojej biblioteki") : e.file.startsWith("@poprawki/") ? tr("generuje konfigurator z części USSA z Twojej biblioteki (poprawka pasowania)") : e.file.startsWith("@etykiety/") || e.file.startsWith("@logo/") ? tr("generuje konfigurator (zakładka „Etykiety”)") : tr("generuje konfigurator (zakładka „Pojemniki gridfinity”)")) : e.file.split("/").slice(0, -1).join(" / ");
       const d = doneOf(e), pc = PL ? plateCell(e, d) : null;
       if (pc && pc.stale) stale++;
       tb.append(el("tr", { class: e.missing ? "missing" : d >= e.qty ? "done" : "" },
@@ -1765,8 +1882,8 @@ function renderResult() {
             onclick: () => setDone(e.file, d >= e.qty ? 0 : e.qty) }, "✓")]),
         pc ? pc.td : null,
         // najechanie na nazwę – miniatura części (wizualizacja.js, THUMB); pliki generowane – z parametrów
-        el("td", { class: "fname" }, e.missing || WEB ? name : e.gen ? (THUMB.gen.set(e.file, e.gen), el("span", { "data-thumb": e.file }, name))
-          : el("a", { href: fileUrl(e.file), target: "_blank", "data-thumb": e.file }, name),
+        el("td", { class: "fname" }, e.missing || WEB ? el("span", { translate: "no" }, name) : e.gen ? (THUMB.gen.set(e.file, e.gen), el("span", { "data-thumb": e.file, translate: "no" }, name))
+          : el("a", { href: fileUrl(e.file), target: "_blank", "data-thumb": e.file, translate: "no" }, name),
           el("div", { class: "path" }, path)),
         el("td", {}, el("div", { class: "used" }, [...e.labels].join(", ")), [...e.notes].map(n => el("div", { class: "note" }, n)), e.gen ? null : docLinks(partRefs(e.file))),
         el("td", { class: "est " + (e.est ? e.est.src : ""), title: e.est ? tr("1 szt.: {time}, {g} g – {src}", { time: fmtTime(e.est.sec), g: Math.round(e.est.g), src: tr(SRC_LABEL[e.est.src]) }) : "" },
@@ -1776,7 +1893,10 @@ function renderResult() {
       tr("Kolumna „Płyta”: numery płyt 3MF z ostatniego przygotowania wydruku ({date}).", { date: new Date(PL.t).toLocaleString(locale()) }) + " " +
         (stale ? tr("Lista części zmieniła się od tamtej pory ({n} poz.) – przygotuj wydruk ponownie.", { n: stale }) + " " : ""),
       el("button", { class: "small", onclick: () => { histBreak(); delete state.plates; save(); renderResult(); toast(tr("Usunięto numery płyt z listy")); } }, tr("Ukryj płyty"))) : null;
-    box.replaceChildren(...[plHint, el("div", { class: "tscroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, tr("Ilość")), el("th", {}, tr("Wydrukowano")),
+    const pl = PL ? plateList() : [];
+    const plRow = pl.length ? el("div", { class: "row plate-row" }, el("span", {}, tr("Wydrukowane płyty:")), pl.map(plateButton),
+      el("span", { class: "hint" }, tr("{a} z {b}", { a: pl.filter(p => platePrinted(p.file)).length, b: pl.length }))) : null;
+    box.replaceChildren(...[plHint, plRow, el("div", { class: "tscroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, tr("Ilość")), el("th", {}, tr("Wydrukowano")),
       PL ? el("th", { title: tr("płyta 3MF z ostatniego przygotowania wydruku (najedź, aby zobaczyć nazwę pliku)") }, tr("Płyta")) : null, el("th", {}, tr("Plik")), el("th", {}, tr("Do czego / uwagi")),
       el("th", { class: "q", title: tr("● z arkusza USSA · ○ szacunek z geometrii") }, tr("Czas · filament")))), tb)),
       el("p", { class: "hint" }, tr("Czas i filament dotyczą całej ilości w wierszu; najedź na wartość, aby zobaczyć dane dla 1 sztuki.") + " ",
@@ -1796,12 +1916,34 @@ function renderResult() {
     renderLabels(box);
     box.append(nextSteps("bins", "job"));
   } else {
-    const tb = el("tbody");
-    for (const e of hw) tb.append(el("tr", {}, el("td", { class: "q" }, "×" + e.qty), el("td", {}, e.name),
-      el("td", { class: "used" }, [...e.notes].join(", "), docLinks([...(e.refs || []), ["01", 3]]))));
-    box.replaceChildren(el("div", { class: "tscroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, tr("Ilość")), el("th", {}, tr("Element")), el("th", {}, tr("Do czego")))), tb)),
+    // lista zakupów (prośba użytkownika 2026-12-02): „kupione” przy pozycji (state.bought {klucz: sztuk} z projektem; po
+    // zwiększeniu ilości – „dokup n”), licznik i kopiowanie tego, co zostało do kupienia
+    const tb = el("tbody"), B = state.bought || {};
+    const boughtOf = e => Math.min(e.qty, Math.max(0, parseInt(B[e.key]) || 0));
+    const setBought = (e, n) => { histBreak(); state.bought = state.bought || {}; if (n > 0) state.bought[e.key] = n; else delete state.bought[e.key]; save(); renderResult(); };
+    for (const e of hw) {
+      const k = boughtOf(e), all = k >= e.qty;
+      tb.append(el("tr", { class: all ? "done" : "" }, el("td", { class: "q" }, "×" + e.qty),
+        el("td", { class: "done-cell" }, el("label", { title: all ? tr("oznacz jako niekupione") : tr("oznacz jako kupione") },
+          el("input", { type: "checkbox", checked: all, onchange: ev => setBought(e, ev.target.checked ? e.qty : 0) }), " " + tr("kupione")),
+          k && !all ? el("div", { class: "note" }, tr("dokup {n}", { n: e.qty - k })) : null),
+        el("td", {}, e.name),
+        el("td", { class: "used" }, [...e.notes].join(", "), docLinks([...(e.refs || []), ["01", 3]]))));
+    }
+    const kup = hw.filter(e => boughtOf(e) >= e.qty).length, brak = hw.filter(e => boughtOf(e) < e.qty);
+    const lista = () => brak.map(e => `${e.qty - boughtOf(e)} × ${e.name}`).join("\n");
+    const kopiuj = async () => {
+      await copyText(lista());
+      toast(tr("Skopiowano listę zakupów ({n} poz.)", { n: brak.length }), false);
+    };
+    const bar = hw.length ? el("div", { class: "row done-sum" },
+      el("progress", { max: hw.length, value: kup }),
+      el("span", {}, tr("Kupione: {a} z {b} pozycji", { a: kup, b: hw.length })),
+      el("button", { class: "small", disabled: !brak.length, title: tr("Kopiuje do schowka to, co zostało do kupienia – ilość i nazwę, jedna pozycja w wierszu"), onclick: kopiuj }, tr("Kopiuj listę zakupów")),
+      kup ? el("button", { class: "small", onclick: () => { histBreak(); state.bought = {}; save(); renderResult(); toast(tr("Wyzerowano zakupy")); } }, tr("Wyzeruj")) : null) : null;
+    box.replaceChildren(...[bar, el("div", { class: "tscroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, tr("Ilość")), el("th", {}, tr("Kupione")), el("th", {}, tr("Element")), el("th", {}, tr("Do czego")))), tb)),
       el("p", { class: "hint" }, tr("Ilości wg tabeli „Hardware List” z instrukcji. Opony drukuje się z TPU. Pręty M16 do uchwytu wysuwanego trzeba dociąć do wysokości wieży.")),
-      nextSteps("print", "bins", "labels", "job"));
+      nextSteps("print", "bins", "labels", "job")].filter(Boolean));
   }
 }
 // Uwagi do projektu w jednym miejscu (od 2026-11-03, praca nad spójnością): ostrzeżenia, które wcześniej były tylko przy
@@ -1818,7 +1960,7 @@ function tooBigParts(parts) {
   });
 }
 function projectIssues(parts) {
-  const out = [], showStack = i => () => { state.current = i; update(); $("editor").scrollIntoView({ behavior: "smooth" }); };
+  const out = [], showStack = i => () => { state.current = i; update(); $("editor").scrollIntoView({ behavior: SMOOTH() }); };
   state.stacks.forEach((st, i) => {
     const md = st.mods, name = st.name;
     if (pullOn(st) && md.backbone === "none") out.push({ msg: tr("„{name}”: uchwyt wysuwany montuje się na kręgosłupie – wybierz kręgosłup.", { name }), go: showStack(i) });
@@ -1898,7 +2040,7 @@ function issuesBox(parts) {
 const TAB_NAMES = { print: "Do druku", hw: "Niedrukowane", bins: "Pojemniki gridfinity", gd: "Przegródki", labels: "Etykiety", job: "Przygotuj wydruk", asm: "Składanie" };
 function nextSteps(...tabs) {
   return el("div", { class: "next-steps" }, el("span", { class: "lbl" }, tr("Następny krok:")),
-    tabs.map(t => el("button", { class: t === "job" ? "primary" : "", onclick: () => { state.tab = t; update(); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+    tabs.map(t => el("button", { class: t === "job" ? "primary" : "", onclick: () => { state.tab = t; update(); window.scrollTo({ top: 0, behavior: SMOOTH() }); } },
       tr(TAB_NAMES[t]) + (t === "job" ? " ›" : ""))));
 }
 
@@ -1909,7 +2051,7 @@ function csvCell(v) { const s = String(v); return s.includes(csvSep()) || /["\n]
 function csvText() {
   const b = buildBom(), parts = sortedParts(b), tot = withEstimates(parts);
   const dec = (v, n = 1) => v.toLocaleString(locale(), { maximumFractionDigits: n, useGrouping: false });
-  const rows = [["Sekcja", "Grupa", "Ilość", "Plik", "Folder", "Do czego", "Uwagi", "Czas 1 szt. [min]", "Filament 1 szt. [g]", "Czas razem [h]", "Filament razem [g]", "Źródło szacunku", "Wydrukowano"].map(h => tr(h))];
+  const rows = [["Sekcja", "Grupa", "Ilość", "Plik", "Folder", "Do czego", "Uwagi", "Czas 1 szt. [min]", "Filament 1 szt. [g]", "Czas razem [h]", "Filament razem [g]", "Źródło szacunku", "Wydrukowano / kupiono"].map(h => tr(h))];
   for (const e of parts) {
     const name = e.missing ? e.file.slice(1) : e.file.split("/").pop();
     const dir = e.missing ? tr("BRAK PLIKU") : e.file.split("/").slice(0, -1).join("/");
@@ -1920,7 +2062,7 @@ function csvText() {
     tr("mnożnik czasu {speed}; ok. {cost} zł przy {price} zł/kg", { speed: state.speed, cost: dec(tot.g / 1000 * state.price, 0), price: state.price }), "", "", dec(tot.sec / 3600, 1), dec(tot.g, 0), "",
     parts.reduce((n, e) => n + doneOf(e), 0)]);
   for (const e of [...b.hw.values()].sort((a, c) => a.name.localeCompare(c.name, LANG)))
-    rows.push([tr("Niedrukowane"), "", e.qty, e.name, "", [...e.notes].join(", "), ""]);
+    rows.push([tr("Niedrukowane"), "", e.qty, e.name, "", [...e.notes].join(", "), "", "", "", "", "", "", Math.min(e.qty, parseInt((state.bought || {})[e.key]) || 0)]);
   rows.push([]);
   rows.push([tr("Zestawy")]);
   for (const st of scopeStacks()) rows.push(["", st.name, st.qty, `${baseWidth(st)}${st.depth}`, st.layers.map(l => layoutLabel(l.layout) + " " + l.height + "F " + (l.type === "D" ? tr("szuflady") : tr("skrzynki"))).join(" | ")]);
@@ -2140,6 +2282,36 @@ function recordPlates(r) {
   save();
 }
 // komórka „Płyta”: numery płyt (z liczbą sztuk, gdy część jest na kilku); stale – lista części zmieniła się od przygotowania
+// Płyta wydrukowana (prośba użytkownika 2026-12-02, propozycja „płyty jako postęp druku”): jedno kliknięcie dolicza do
+// licznika wydrukowanych wszystkie części z tej płyty, ponowne – odejmuje; state.plates.printed = [pliki płyt] (nowe
+// przygotowanie wydruku zaczyna od zera). Licznik części dalej można poprawiać ręcznie.
+function plateList() {
+  const P = state.plates && state.plates.map, out = new Map();
+  if (!P) return [];
+  for (const [file, list] of Object.entries(P)) for (const [nr, q, pf, mat] of list) {
+    const p = out.get(pf) || { nr, file: pf, mat, parts: [] };
+    p.parts.push([file, q]); out.set(pf, p);
+  }
+  return [...out.values()].sort((a, c) => String(a.nr).localeCompare(String(c.nr), undefined, { numeric: true }) || a.file.localeCompare(c.file));
+}
+const platePrinted = pf => !!(state.plates && (state.plates.printed || []).includes(pf));
+function togglePlate(pf) {
+  const p = plateList().find(x => x.file === pf);
+  if (!p) return;
+  histBreak();
+  const on = !platePrinted(pf), done = state.done = state.done || {};
+  for (const [file, q] of p.parts) {
+    const n = Math.max(0, (parseInt(done[file]) || 0) + (on ? q : -q));
+    if (n) done[file] = n; else delete done[file];
+  }
+  state.plates.printed = on ? [...(state.plates.printed || []), pf] : state.plates.printed.filter(x => x !== pf);
+  save(); renderResult();
+  toast(on ? tr("Płyta {nr} wydrukowana – doliczono {n} szt.", { nr: p.nr, n: p.parts.reduce((a, x) => a + x[1], 0) }) : tr("Płyta {nr} – cofnięto oznaczenie", { nr: p.nr }));
+}
+const plateButton = p => el("button", { class: "small plate-btn" + (platePrinted(p.file) ? " on" : ""), "aria-pressed": String(platePrinted(p.file)),
+  title: tr("Płyta {nr}: {n} szt. – kliknij, aby oznaczyć jako wydrukowaną (doliczy części do licznika)", { nr: p.nr, n: p.parts.reduce((a, x) => a + x[1], 0) }) + (p.mat ? ` · ${p.mat}` : ""),
+  onclick: () => togglePlate(p.file) }, (platePrinted(p.file) ? "✓ " : "") + p.nr);
+
 function plateCell(e, d) {
   const list = state.plates.map[e.file];
   if (!list) return { stale: !e.missing, td: el("td", { class: "plates", title: tr("nie było tej części w ostatnim przygotowaniu wydruku") }, "–") };
@@ -2291,14 +2463,14 @@ const COLOR_GROUPS = [
   ["pojemniki", "pojemniki gridfinity", /^@gridfinity\//],
   ["opony", "opony (TPU)", /tpu/],
   ["etykiety", "etykiety", /(^|\/)label( for sustainers)?\.stl$/],
-  ["blokady", "blokady prowadnic i pręty zawiasów", /runner stopper|\/rods\//],
+  ["blokady", "blokady prowadnic i pręty zawiasów", /runner stopper|\/rods\/|^@poprawki\/prety/],
   ["wklady_skrzynek", "wkłady gridfinity i przegródki skrzynek", /^02\. sustainers\/05\. universal\/(baseplates|dividers)\//],
   // przegródki Grid Dividers (z pinami, łukami i łącznikami) – osobna grupa, bez własnego koloru jak pojemniki gridfinity
   // (prośba użytkownika 2026-11-05: „dodajmy kolor przegródek albo weźmy taki jak pojemniki”) – partColor, okno 3D: divs
   ["przegrodki", "przegródki szuflad Grid Dividers", /\/grid dividers\/|^@przegrodki\//],
   ["wklady", "wkłady gridfinity szuflad", /gridfinity|baseplate/],
   ["fronty_skrzynek", "fronty skrzynek", /^02\. sustainers\/.*facade|^@logo\/front_skrzynka/],
-  ["fronty", "fronty szuflad, zaślepki i nakładki kluczyków", /facade|key cap|^@logo\/front_szuflada/],
+  ["fronty", "fronty szuflad, zaślepki i nakładki kluczyków", /facade|key cap|^@logo\/front_szuflada|^@poprawki\/zaslepka/],
   ["pudelka", "pudełka szuflad i ślizgi", /\/boxes\/|runner slide|^@pudelka\//],
   ["uchwyty", "kręgosłup, uchwyt wysuwany, stopka, uchwyt górny i rączka Heavyweight",
     /^03\. modifications\/(backbone|pull-out handle|feet)\/|wall mount second part|top handle|roof handle/],
@@ -2388,8 +2560,8 @@ function renderColors(parts) {
 }
 
 // pochodne plików USSA tworzone lokalnie – zgoda USSA Design (2026-11) pod warunkiem użytku osobistego
-const personalUse = () => el("p", { class: "hint personal-use" }, "ⓘ " + tr("Części tworzone z plików USSA (etykiety z napisem, fronty z logo, zmienione pudełka szuflad, naprawione siatki) są tylko na Twój własny użytek – nie udostępniaj ich ani nie sprzedawaj."));
-const isDerived = f => /^@(etykiety|logo|pudelka)\//.test(f || "");
+const personalUse = () => el("p", { class: "hint personal-use" }, "ⓘ " + tr("Części tworzone z plików USSA (etykiety z napisem, fronty z logo, zmienione pudełka szuflad, części z poprawkami pasowania, naprawione siatki) są tylko na Twój własny użytek – nie udostępniaj ich ani nie sprzedawaj."));
+const isDerived = f => /^@(etykiety|logo|pudelka|poprawki)\//.test(f || "");
 
 function renderJob(box, parts) {
   const j = state.job, setj = k => v => { j[k] = v; save(); renderResult(); };
@@ -2468,12 +2640,14 @@ function renderJob(box, parts) {
     if (r.lang && r.lang !== LANG) out.push(el("p", { class: "hint" }, tr("Komunikaty poniżej pochodzą z zadania wykonanego w innym języku.")));
     for (const w of r.warnings) out.push(el("p", { class: "err", lang: r.lang || LANG }, "⚠ " + w));
     if (r.plates.length) {
-      const tb = el("tbody");
-      for (const p of r.plates) tb.append(el("tr", { class: p.too_big ? "missing" : "" },
-        el("td", {}, p.file, el("div", { class: "path" }, p.material)),
+      const tb = el("tbody"), znane = new Map(plateList().map(p => [p.file, p]));
+      const kol = r.plates.some(p => znane.has(p.file));  // przycisk „wydrukowana” – płyty z tego wyniku zapisane w projekcie
+      for (const p of r.plates) tb.append(el("tr", { class: (p.too_big ? "missing" : "") + (platePrinted(p.file) ? " done" : "") },
+        kol ? el("td", {}, znane.has(p.file) ? plateButton(znane.get(p.file)) : "") : null,
+        el("td", {}, el("span", { translate: "no" }, p.file), el("div", { class: "path" }, p.material)),
         el("td", { class: "used" }, Object.entries(p.items).map(([n, q]) => `${q}× ${n.replace(/\.stl$/i, "")}`).join(", ")),
         el("td", { class: "q" }, fmtTime(p.sec), el("div", { class: "path" }, fmtG(p.g)))));
-      out.push(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, tr("Płyta")), el("th", {}, tr("Zawartość")), el("th", { class: "q" }, tr("Czas · filament")))), tb),
+      out.push(el("table", {}, el("thead", {}, el("tr", {}, kol ? el("th", { title: tr("kliknij numer płyty, aby oznaczyć ją jako wydrukowaną") }, tr("Wydrukowana")) : null, el("th", {}, tr("Płyta")), el("th", {}, tr("Zawartość")), el("th", { class: "q" }, tr("Czas · filament")))), tb),
         el("p", { class: "hint" }, r.project
           ? tr("Otwórz projekt w {slicer} (Plik → Otwórz projekt) – płyty, drukarka, proces i filament są już ustawione. Włącz podpory dla części „Turn On Supports”. Części są w orientacji z plików STL.", { slicer: r.slicer || "Bambu Studio" })
           : tr("Otwórz plik 3MF w Bambu Studio / OrcaSlicer / PrusaSlicer, wybierz profil i filament, włącz podpory dla części „Turn On Supports”. Części są w orientacji z plików STL.")));
@@ -2523,6 +2697,9 @@ const darkMedia = matchMedia("(prefers-color-scheme: dark)");
 const applyTheme = () => {
   const t = state.theme === "light" || state.theme === "dark" ? state.theme : darkMedia.matches ? "dark" : "light";
   if (document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t;
+  // kolor paska przeglądarki na telefonie = tło strony (przegląd wg wytycznych Vercel 2026-12-02)
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(), meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && bg && meta.content !== bg) meta.content = bg;
 };
 darkMedia.addEventListener("change", applyTheme);
 $("optKey").onchange = e => { state.key = e.target.value; update(); };
@@ -2530,6 +2707,8 @@ $("optKeyPrint").onchange = e => { state.keyPrint = e.target.checked; update(); 
 $("optRails").onchange = e => { state.rails = e.target.value; update(); };
 $("optLabels").onchange = e => { state.blankLabels = e.target.checked; update(); };
 $("optNoHoles").onchange = e => { state.boxNoHoles = e.target.checked; update(); };
+$("optCapFit").onchange = e => { state.capFit = +e.target.value || 0; update(); };
+$("optRodFit").onchange = e => { state.rodFit = +e.target.value || 0; update(); };
 $("optSpeed").onchange = e => { state.speed = Math.min(5, Math.max(0.2, parseFloat(e.target.value) || 1)); update(); };
 $("optPrice").onchange = e => { state.price = Math.max(0, parseFloat(e.target.value) || 0); update(); };
 document.querySelectorAll(".tabs button[data-tab]").forEach(btn => btn.onclick = () => { state.tab = btn.dataset.tab; update(); });
@@ -2552,7 +2731,7 @@ document.querySelectorAll("#helpPanel [data-go]").forEach(b => b.onclick = () =>
   openPanel(null, false);
   if (go === "settings") openSettings(true);
   else if (go === "wizard") openWizard();
-  else { state.tab = go; update(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  else { state.tab = go; update(); window.scrollTo({ top: 0, behavior: SMOOTH() }); }
 });
 document.addEventListener("click", e => { if ($("projMenu").open && !$("projMenu").contains(e.target)) $("projMenu").open = false; });
 $("btnSide").onclick = () => { state.sideOff = !state.sideOff; update(); };
@@ -2610,7 +2789,120 @@ $("fileLoad").onchange = async e => {
   e.target.value = "";
 };
 
+// ---------- Udostępnianie projektu linkiem albo kodem (2026-12-02, propozycja 3 z listy pomysłów) ----------
+// Projekt bez ustawień tego komputera i bez postępu (wydrukowane, kupione, płyty, składanie, drukarka) → JSON → deflate
+// (CompressionStream) → base64url; „v1z.” – skompresowany, „v1.” – bez kompresji (starsze przeglądarki). Link prowadzi do
+// wersji online (GitHub Pages) z kodem po „#p=” – część po # nie trafia do żadnego serwera. Otwarcie linku albo wklejenie
+// kodu niczego nie nadpisuje samo: pasek pyta, czy wczytać (poprzedni projekt wraca przez Cofnij do zamknięcia strony).
+const ONLINE_URL = "https://rawel2.github.io/Vault-Konfigurator-wydania/";
+const SHARE_SKIP = new Set([...UI_KEYS, "done", "bought", "plates", "asmDone", "job", "__proto__", "constructor", "prototype"]);
+const SHARE_MAX = 4e6;  // najwyżej tyle bajtów JSON po rozpakowaniu (ochrona przed „bombą” w obcym kodzie)
+const SHARE = { pending: null, err: "" };
+const b64uEnc = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const b64uDec = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function shareEncode() {
+  const obj = Object.fromEntries(Object.entries(JSON.parse(projJson())).filter(([k]) => !SHARE_SKIP.has(k)));
+  const raw = new TextEncoder().encode(JSON.stringify(obj));
+  if (typeof CompressionStream !== "function") return "v1." + b64uEnc(raw);
+  const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+  return "v1z." + b64uEnc(z);
+}
+async function shareDecode(txt) {
+  const m = /(?:#p=|^)(v1z?)\.([A-Za-z0-9_-]+)\s*$/.exec(String(txt).trim());
+  if (!m) throw new Error(tr("To nie jest link ani kod projektu konfiguratora."));
+  let bytes = b64uDec(m[2]);
+  if (m[1] === "v1z") {
+    if (typeof DecompressionStream !== "function") throw new Error(tr("Ta przeglądarka nie rozpakuje kodu projektu – użyj nowszej (Chrome, Edge, Firefox, Safari)."));
+    const r = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), parts = [];
+    let n = 0;
+    for (;;) {
+      const { done, value } = await r.read();
+      if (done) break;
+      n += value.length;
+      if (n > SHARE_MAX) { r.cancel(); throw new Error(tr("Kod projektu jest za duży.")); }
+      parts.push(value);
+    }
+    bytes = new Uint8Array(n); let o = 0; for (const p of parts) { bytes.set(p, o); o += p.length; }
+  }
+  const s = JSON.parse(new TextDecoder().decode(bytes));
+  if (!s || typeof s !== "object" || !Array.isArray(s.stacks) || !s.stacks.length) throw new Error(tr("To nie jest link ani kod projektu konfiguratora."));
+  return Object.fromEntries(Object.entries(s).filter(([k]) => !SHARE_SKIP.has(k)));
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = el("textarea", { style: "position:fixed;opacity:0" }); a.value = t; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); }
+}
+async function shareCopy(link) {
+  $("projMenu").open = false;
+  try {
+    const code = await shareEncode(), t = link ? ONLINE_URL + "#p=" + code : code;
+    await copyText(t);
+    toast((link ? tr("Skopiowano link do projektu ({n} znaków) – otwiera go wersja online.", { n: t.length }) : tr("Skopiowano kod projektu ({n} znaków) – wklej go w „Projekt → Wczytaj z linku albo kodu”.", { n: t.length }))
+      + (t.length > 2000 ? " " + tr("Ponad 2000 znaków – na Discordzie wyślij raczej plik projektu („Zapisz projekt”).") : ""), false);
+  } catch (e) { alert(e.message); }
+}
+// pasek nad konfiguratorem: projekt z linku albo kodu czeka na decyzję
+async function sharePrepare(txt) {
+  SHARE.pending = null; SHARE.err = "";
+  try { SHARE.pending = await shareDecode(txt); }
+  catch (e) {  // własne komunikaty z shareDecode, a błędy rozpakowania i JSON (tekst przeglądarki, po angielsku) – jeden zrozumiały
+    const own = [tr("To nie jest link ani kod projektu konfiguratora."), tr("Kod projektu jest za duży."), tr("Ta przeglądarka nie rozpakuje kodu projektu – użyj nowszej (Chrome, Edge, Firefox, Safari).")];
+    SHARE.err = own.includes(e.message) ? e.message : tr("Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.");
+  }
+  renderShare();
+}
+function shareDone() {
+  SHARE.pending = null; SHARE.err = "";
+  if (/^#p=/.test(location.hash)) { try { history.replaceState(null, "", "#" + state.tab); } catch (e) { /* bez historii */ } }
+  renderShare();
+}
+function shareApply() {
+  const s = SHARE.pending;
+  if (!s) return;
+  const keep = Object.fromEntries(PREFS.filter(k => k in state).map(k => [k, state[k]]));
+  histBreak();
+  state = Object.assign(defaultState(), keep, { job: { ...state.job, name: "" } }, s, { current: 0 });
+  if (typeof BIN !== "undefined") BIN.sel = -1;
+  fixIds(); shareDone(); update();
+  toast(tr("Wczytano projekt z linku – poprzedni przywróci „Cofnij”"));
+}
+function renderShare() {
+  const box = $("shareBox"), s = SHARE.pending;
+  if (!s && !SHARE.err) return box.replaceChildren();
+  if (SHARE.err) return box.replaceChildren(el("div", { class: "upd" }, el("b", {}, tr("Projekt z linku")), el("span", { class: "err" }, SHARE.err),
+    el("button", { class: "small", onclick: shareDone }, tr("Zamknij"))));
+  const names = s.stacks.map(st => String(st.name || "").slice(0, 40)).join(", ");
+  box.replaceChildren(el("div", { class: "upd", role: "alert" },
+    el("b", {}, tr("Projekt z linku")),
+    el("span", {}, tr("Zestawy: {n} ({names}). Wczytanie zastąpi bieżący projekt – wróci on przez „Cofnij” do zamknięcia strony, więc jeśli jest ważny, najpierw go zapisz.", { n: s.stacks.length, names })),
+    el("button", { class: "small primary", onclick: shareApply }, tr("Wczytaj projekt z linku")),
+    el("button", { class: "small", onclick: () => $("btnSave").onclick() }, tr("Zapisz obecny projekt")),
+    el("button", { class: "small", onclick: shareDone }, tr("Odrzuć"))));
+}
+$("btnShareLink").onclick = () => shareCopy(true);
+$("btnShareCode").onclick = () => shareCopy(false);
+$("btnShareLoad").onclick = () => {
+  $("projMenu").open = false;
+  const t = prompt(tr("Wklej link albo kod projektu:"));
+  if (t && t.trim()) sharePrepare(t);
+};
+
+// zakładka w adresie strony (#print, #job…; przegląd wg wytycznych Vercel 2026-12-02): link otwiera tę zakładkę, Wstecz
+// w przeglądarce wraca do poprzedniej; bez znacznika w adresie – zakładka zapamiętana jak dotąd
+const tabFromHash = () => { const t = decodeURIComponent(location.hash.slice(1)); return TAB_NAMES[t] ? t : null; };
+function syncTabHash() {
+  if (!TAB_NAMES[state.tab] || location.hash === "#" + state.tab || /^#p=/.test(location.hash)) return;  // link z projektem czeka na decyzję
+  try { history[location.hash ? "pushState" : "replaceState"](null, "", "#" + state.tab); } catch (e) { /* np. podgląd w ramce bez historii */ }
+}
+window.addEventListener("hashchange", () => {
+  if (/^#p=/.test(location.hash)) return sharePrepare(location.hash);  // wklejony w pasek adresu link z projektem
+  const t = tabFromHash(); if (t && t !== state.tab) { state.tab = t; update(); }
+});
+// link „Przejdź do treści” – fokus na treści bez zmiany adresu (#main zasłoniłby zakładkę w adresie)
+document.querySelector(".skip-link").addEventListener("click", e => { e.preventDefault(); $("main").focus(); $("main").scrollIntoView(); });
+
 function render() {
+  syncTabHash();
   LANG = resolveLang(state.lang);
   // po zmianie języka komunikaty serwera trzeba pobrać od nowa – inaczej zostają w poprzednim języku
   if (SERVER.checked && SERVER.lang && SERVER.lang !== LANG) checkServer();
@@ -2620,6 +2912,7 @@ function render() {
   $("optKey").value = state.key; $("optRails").value = state.rails; $("optLabels").checked = state.blankLabels !== false;
   $("optKeyPrint").checked = state.keyPrint !== false;
   $("optNoHoles").checked = !!state.boxNoHoles;  // brak pola (starsze projekty) = drukuj
+  $("optCapFit").value = String(state.capFit || 0); $("optRodFit").value = String(state.rodFit || 0);  // brak pola = jak w pliku
   $("optKeyPrintRow").style.display = state.key === "hidden" ? "" : "none";  // .field ma display: flex – atrybut hidden nie działa
   $("optSpeed").value = state.speed; $("optPrice").value = state.price;
   document.querySelector("main").classList.toggle("side-off", !!state.sideOff);
@@ -2630,6 +2923,8 @@ function render() {
 }
 
 load();
+if (tabFromHash()) state.tab = tabFromHash();
+if (/^#p=/.test(location.hash)) sharePrepare(location.hash);  // link z projektem – pasek z wyborem  // link z zakładką (#job…) ma pierwszeństwo przed zapamiętaną
 update();
 if (!FILES.length) document.body.prepend(el("p", { class: "err", style: "padding:12px" },
   tr("Brak listy plików – ustaw katalog biblioteki w Ustawieniach → „Biblioteka plików” (uruchom.bat lub run.sh) albo uruchom: python skanuj.py \"D:\\ścieżka\\vault\"")));

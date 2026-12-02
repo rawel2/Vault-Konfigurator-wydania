@@ -257,7 +257,7 @@ function krAfter(body) {
   // zakres wydruku i list: ten zestaw albo cały projekt (przełącznik nad zakładkami)
   const scopeRow = () => state.stacks.length < 2 ? null : el("div", { class: "row" }, el("span", {}, tr("Zakładki pokazują:")),
     sel(scopeAll() ? "all" : "set", [["set", st.name], ["all", tr("Cały projekt (zestawy: {n})", { n: state.stacks.length })]], v => { state.scope = v; rr(); }));
-  const goTab = t => { closeWizard(); state.tab = t; update(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const goTab = t => { closeWizard(); state.tab = t; update(); window.scrollTo({ top: 0, behavior: SMOOTH() }); };
   if (KR.step === 5) {
     // kolory: gotowe palety z okna 3D (same filamenty PLA Basic) przepisane na grupy wydruku – albo bez kolorów
     const pal = [["none", tr("bez kolorów – jeden filament")], ["ussa", tr("jasnoszary (jak w instrukcji)")], ["black", tr("czarny + pomarańcz")],

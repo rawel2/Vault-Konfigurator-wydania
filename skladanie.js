@@ -70,8 +70,8 @@ function asmSteps(st, inst) {
 function asmPart(e) {
   const name = e.missing ? e.file.slice(1) : e.file.split("/").pop();
   // najechanie na nazwę – miniatura części (jak w „Do druku”)
-  const link = e.missing || WEB ? el("span", {}, name) : e.gen ? (THUMB.gen.set(e.file, e.gen), el("span", { class: "asm-file", "data-thumb": e.file }, name))
-    : el("a", { class: "asm-file", href: fileUrl(e.file), target: "_blank", "data-thumb": e.file }, name);
+  const link = e.missing || WEB ? el("span", { translate: "no" }, name) : e.gen ? (THUMB.gen.set(e.file, e.gen), el("span", { class: "asm-file", "data-thumb": e.file, translate: "no" }, name))
+    : el("a", { class: "asm-file", href: fileUrl(e.file), target: "_blank", "data-thumb": e.file, translate: "no" }, name);
   return el("li", { class: e.missing ? "missing" : "" }, el("span", { class: "q" }, "×" + e.qty), " ",
     el("span", {}, [...e.labels].join(", ")), " ", link,
     [...e.notes].map(n => el("span", { class: "note" }, " – " + n)), e.gen ? null : docLinks(partRefs(e.file)));

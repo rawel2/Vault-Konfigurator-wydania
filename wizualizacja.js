@@ -1176,12 +1176,13 @@ function vizStack(m, S, st, si, x0, P) {
   }
   // uchwyty ścienne (Wall Mounts, 48·F + 7 × 17 mm, pełna szerokość) na środku korpusu każdej warstwy (XL tylko 1F – warstwy
   // składane z 1F jak kręgosłup); w otworach (2F/4F: 17,5 mm pod górną krawędzią i w 4F jeszcze 96 mm niżej; L – dwa obok
-  // siebie, 1F – bez otworu) część 2 przykręcona do ściany, równo z tylną płaszczyzną uchwytu – pomiar plików 2026-11-01
+  // siebie) część 2 przykręcona do ściany, równo z tylną płaszczyzną uchwytu – pomiar plików 2026-11-01. 1F też ma gniazdo
+  // (otwarte od dolnej krawędzi, górą jak w 2F; pomiar 2026-12-02): S/M jedno, L i XL dwa (XL – na środkach części S i M)
   if (wallOn(st)) {  // w miejscu kręgosłupa – z kręgosłupem i w wieży ze skrzynką pomijany (jak lista części)
     const WH = { 1: 55.1, 2: 103.1, 4: 199.1 }, wallHas = h => fam === "XL" ? h === 1 : true;
     const hooks = (h) => {
-      const rows = h === 4 ? [0, 96] : h === 2 ? [0] : [];
-      const xs = fam === "L" ? [xm - 82.4, xm + 82.4] : fam === "XL" ? [] : [xm];
+      const rows = h === 4 ? [0, 96] : [0];
+      const xs = fam === "L" ? [xm - 82.4, xm + 82.4] : fam === "XL" ? [x0 + 82.4, x0 + 291.6] : [xm];
       return rows.flatMap(r => xs.map(x => [x, r]));
     };
     layerBody.forEach(([b0, b1, hl]) => {
@@ -1813,14 +1814,16 @@ function openViz(dock) {
     for (const [id, t] of target) {
       // stała prędkość (pełne otwarcie ~2,4 s): pierwsze 40 % ruchu to odpinanie zatrzasków skrzynki albo obrót kluczyka
       // szuflady (prośby użytkownika 2026-10-27: wolniejsze otwieranie zamka, kluczyk w tym samym tempie)
-      const o = open.get(id) || 0, n = o + Math.sign(t - o) * Math.min(Math.abs(t - o), dt / 2.4);
+      // systemowe „ogranicz ruch” (prefers-reduced-motion, przegląd wg wytycznych Vercel 2026-12-02) – od razu w stanie końcowym
+      const reduced = typeof REDUCED === "function" && REDUCED();
+      const o = open.get(id) || 0, n = reduced ? t : o + Math.sign(t - o) * Math.min(Math.abs(t - o), dt / 2.4);
       const v = Math.abs(t - n) < 0.002 ? t : n;
       if (v !== o) { open.set(id, v); geo = true; }
       if (v === t && t === 0) { target.delete(id); open.delete(id); }
     }
     if (V.rotate && !drag) { goal.yaw += dt * 0.3; cam.yaw += dt * 0.3; dirty = true; }
     if (!isFinite(cam.dist)) cam.dist = isFinite(goal.dist) ? goal.dist : 2000;  // zabezpieczenie: NaN zostałby na zawsze
-    const k = 1 - Math.exp(-dt * 9);
+    const k = typeof REDUCED === "function" && REDUCED() ? 1 : 1 - Math.exp(-dt * 9);  // przelot kamery – bez animacji przy „ogranicz ruch”
     const dy = angDiff(goal.yaw, cam.yaw), dp = goal.pitch - cam.pitch, dd = goal.dist - cam.dist, dtv = vSub(goal.t, cam.t);
     if (Math.abs(dy) + Math.abs(dp) > 1e-4 || Math.abs(dd) > 0.5 || Math.hypot(...dtv) > 0.5) {
       cam.yaw += dy * k; cam.pitch += dp * k; cam.dist += dd * k; cam.t = vAdd(cam.t, vMul(dtv, k)); dirty = true;
