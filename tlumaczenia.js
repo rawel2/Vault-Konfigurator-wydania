@@ -1252,7 +1252,13 @@ window.VAULT_I18N = {
 "Wczytaj z linku albo kodu…": "Load from link or code…",
 "Link do wersji online z całym projektem (zestawy, kolory, pojemniki, etykiety) – bez Twojego postępu druku i zakupów. Projekt jest w samym linku, nie na serwerze.": "A link to the online version with the whole project (sets, colours, bins, labels) – without your print and purchase progress. The project is in the link itself, not on a server.",
 "Ten sam projekt jako krótszy tekst do wklejenia w innym konfiguratorze.": "The same project as shorter text to paste into another configurator.",
-"Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.": "The project link or code is damaged or incomplete – copy it again in full."
+"Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.": "The project link or code is damaged or incomplete – copy it again in full.",
+"XL² odwrócony (moduł XL, szuflady M + S)": "XL² reversed (XL module, M + S drawers)",
+"XL{d}² moduł 1F odwrócony (M + S)": "XL{d}² module 1F reversed (M + S)",
+"wnętrze w lustrze, ząbki i listwy jak w oryginale": "interior mirrored, teeth and rails as in the original",
+"starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie": "older server – regular module (S + M); restart the configurator",
+"generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)": "made by the configurator from the USSA module in your library (reversed module)",
+"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "The module {plik} has mesh errors in your library that could not be repaired – {blad}"
 },
 "de": {
 "Język:": "Sprache:",
@@ -2503,7 +2509,13 @@ window.VAULT_I18N = {
 "Wczytaj z linku albo kodu…": "Aus Link oder Code laden…",
 "Link do wersji online z całym projektem (zestawy, kolory, pojemniki, etykiety) – bez Twojego postępu druku i zakupów. Projekt jest w samym linku, nie na serwerze.": "Ein Link zur Online-Version mit dem ganzen Projekt (Sätze, Farben, Behälter, Etiketten) – ohne deinen Druck- und Einkaufsfortschritt. Das Projekt steckt im Link selbst, nicht auf einem Server.",
 "Ten sam projekt jako krótszy tekst do wklejenia w innym konfiguratorze.": "Dasselbe Projekt als kürzerer Text zum Einfügen in einen anderen Konfigurator.",
-"Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.": "Der Projektlink oder -code ist beschädigt oder unvollständig – kopiere ihn noch einmal vollständig."
+"Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.": "Der Projektlink oder -code ist beschädigt oder unvollständig – kopiere ihn noch einmal vollständig.",
+"XL² odwrócony (moduł XL, szuflady M + S)": "XL² gespiegelt (XL-Modul, M + S-Schubladen)",
+"XL{d}² moduł 1F odwrócony (M + S)": "XL{d}² Modul 1F gespiegelt (M + S)",
+"wnętrze w lustrze, ząbki i listwy jak w oryginale": "Innenteil gespiegelt, Zähne und Leisten wie im Original",
+"starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie": "älterer Server – normales Modul (S + M); starte den Konfigurator neu",
+"generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)": "erzeugt der Konfigurator aus dem USSA-Modul deiner Bibliothek (gespiegeltes Modul)",
+"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "Das Modul {plik} hat in der Bibliothek Netzfehler, die sich nicht reparieren ließen – {blad}"
 },
 "zh": {
 "Język:": "语言：",
@@ -3754,7 +3766,13 @@ window.VAULT_I18N = {
 "Wczytaj z linku albo kodu…": "从链接或代码载入…",
 "Link do wersji online z całym projektem (zestawy, kolory, pojemniki, etykiety) – bez Twojego postępu druku i zakupów. Projekt jest w samym linku, nie na serwerze.": "指向在线版的链接，包含整个项目（组合、颜色、收纳盒、标签）——不含你的打印和购买进度。项目保存在链接本身，而不是服务器上。",
 "Ten sam projekt jako krótszy tekst do wklejenia w innym konfiguratorze.": "同一项目的较短文本，可粘贴到另一个配置器中。",
-"Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.": "项目链接或代码已损坏或不完整——请重新完整复制。"
+"Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.": "项目链接或代码已损坏或不完整——请重新完整复制。",
+"XL² odwrócony (moduł XL, szuflady M + S)": "XL² 反向（XL 模块，M + S 抽屉）",
+"XL{d}² moduł 1F odwrócony (M + S)": "XL{d}² 模块 1F 反向（M + S）",
+"wnętrze w lustrze, ząbki i listwy jak w oryginale": "内部镜像，齿和导轨与原件相同",
+"starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie": "服务器较旧——使用普通模块（S + M）；请重新启动配置器",
+"generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)": "由配置器根据你模型库中的 USSA 模块生成（反向模块）",
+"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "模块 {plik} 在模型库中有无法修复的网格错误——{blad}"
 },
 "es": {
 "Język:": "Idioma:",
@@ -5005,7 +5023,13 @@ window.VAULT_I18N = {
 "Wczytaj z linku albo kodu…": "Cargar desde enlace o código…",
 "Link do wersji online z całym projektem (zestawy, kolory, pojemniki, etykiety) – bez Twojego postępu druku i zakupów. Projekt jest w samym linku, nie na serwerze.": "Un enlace a la versión en línea con todo el proyecto (conjuntos, colores, contenedores, etiquetas), sin tu progreso de impresión ni de compras. El proyecto va en el propio enlace, no en un servidor.",
 "Ten sam projekt jako krótszy tekst do wklejenia w innym konfiguratorze.": "El mismo proyecto como texto más corto para pegar en otro configurador.",
-"Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.": "El enlace o el código del proyecto está dañado o incompleto: cópialo de nuevo completo."
+"Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.": "El enlace o el código del proyecto está dañado o incompleto: cópialo de nuevo completo.",
+"XL² odwrócony (moduł XL, szuflady M + S)": "XL² invertido (módulo XL, cajones M + S)",
+"XL{d}² moduł 1F odwrócony (M + S)": "XL{d}² módulo 1F invertido (M + S)",
+"wnętrze w lustrze, ząbki i listwy jak w oryginale": "interior en espejo, dientes y listones como en el original",
+"starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie": "servidor antiguo: módulo normal (S + M); reinicia el configurador",
+"generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)": "lo genera el configurador a partir del módulo USSA de tu biblioteca (módulo invertido)",
+"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "El módulo {plik} tiene errores de malla en la biblioteca que no se pudieron reparar: {blad}"
 },
 "fr": {
 "Język:": "Langue :",
@@ -6256,6 +6280,12 @@ window.VAULT_I18N = {
 "Wczytaj z linku albo kodu…": "Charger depuis un lien ou un code…",
 "Link do wersji online z całym projektem (zestawy, kolory, pojemniki, etykiety) – bez Twojego postępu druku i zakupów. Projekt jest w samym linku, nie na serwerze.": "Un lien vers la version en ligne avec tout le projet (ensembles, couleurs, bacs, étiquettes) – sans votre progression d’impression et d’achats. Le projet est dans le lien lui-même, pas sur un serveur.",
 "Ten sam projekt jako krótszy tekst do wklejenia w innym konfiguratorze.": "Le même projet sous forme de texte plus court à coller dans un autre configurateur.",
-"Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.": "Le lien ou le code du projet est endommagé ou incomplet – copiez-le à nouveau en entier."
+"Link albo kod projektu jest uszkodzony albo niepełny – skopiuj go jeszcze raz w całości.": "Le lien ou le code du projet est endommagé ou incomplet – copiez-le à nouveau en entier.",
+"XL² odwrócony (moduł XL, szuflady M + S)": "XL² inversé (module XL, tiroirs M + S)",
+"XL{d}² moduł 1F odwrócony (M + S)": "module XL{d}² 1F inversé (M + S)",
+"wnętrze w lustrze, ząbki i listwy jak w oryginale": "intérieur en miroir, dents et rails comme l’original",
+"starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie": "serveur plus ancien – module normal (S + M) ; redémarrez le configurateur",
+"generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)": "créé par le configurateur à partir du module USSA de votre bibliothèque (module inversé)",
+"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "Le module {plik} a des erreurs de maillage dans la bibliothèque qui n’ont pas pu être réparées – {blad}"
 }
 };

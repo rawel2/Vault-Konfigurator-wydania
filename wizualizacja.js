@@ -570,7 +570,7 @@ function vizStack(m, S, st, si, x0, P) {
   };
   // moduły szuflad i skrzynek oraz podstawa leżą w plikach górą w dół: góra (ząbek łączący jak na wierzchu wieka) przy Y min,
   // spód (listwy, podłoga skrzynki) przy Y max – flipY = obrót o 180°; stopka: Z wysokość, Y głębokość; uchwyt górny: Z wzdłuż szerokości; koło: oś Z → oś X widoku
-  const CF = { mod: { rot: true, flipY: true, axes: "X,Y,Z" },
+  const CF = { mod: { rot: true, flipY: true, axes: "X,Y,Z" }, modR: { rot: true, flipY: true, axes: "-X,Y,Z" },
     // przegródki Grid Dividers: w pliku X – długość, Y – stopa 25,4, Z – wysokość; części brzegowe: Y 0–8 blok, dalej język
     // (w szczelinie przegródki) – Xp/Xn/Zp/Zn: blok na zewnątrz w stronę +x / −x / +z (przód) / −z (tył)
     // łuki (luki.py): plik X/Y w płaszczyźnie siatki (u w prawo, v do tyłu = −z), obrót o a0
@@ -682,7 +682,7 @@ function vizStack(m, S, st, si, x0, P) {
       if (l.type === "S") return w === "s" || w === "m" ? R`^02\. sustainers/[^/]+/${w}${d}/modules/${w}${d} ${h}f module(_sustainer)?\.stl$`
         : R`^02\. sustainers/[^/]+/${w}${d}/modules/${w}${d} ${h}f ${l.cols[ci].sInt} module\.stl$`;
       if (l.layout === "L2") return R`^01\. drawers/[^/]+/l${d}²/l${d}² module ${h}f\.stl$`;
-      if (l.layout === "XL2") return R`^01\. drawers/[^/]+/xl${d}²/xl${d}² module ${h}f\.stl$`;
+      if (l.layout === "XL2" || l.layout === "XL2R") return R`^01\. drawers/[^/]+/xl${d}²/xl${d}² module ${h}f\.stl$`;
       return R`^01\. drawers/[^/]+/${w}${d}/modules/${w}${d} module ${h}f\.stl$`;
     };
     const lidRx = f => { const w = f.toLowerCase(); return R`^02\. sustainers/[^/]+/${w}${d}/roofs?/${w}${d} roof( whole)?\.stl$`; };
@@ -705,7 +705,7 @@ function vizStack(m, S, st, si, x0, P) {
     const separate = l.layout === "SS" || l.layout === "SM";
     let reach = 0;  // jak daleko przed obudowę wystają otwarte szuflady/fronty tej warstwy (etykieta przesuwa się z nimi)
     const own = separate || l.type === "S";  // skrzynki: każda kolumna to osobny moduł
-    const housings = own ? cols.map(([ca, cb, f], ci) => [ca, cb, f, ci]) : [[x0, x1, l.layout === "L2" || l.layout === "XL2" ? "L" : fams[0], 0]];
+    const housings = own ? cols.map(([ca, cb, f], ci) => [ca, cb, f, ci]) : [[x0, x1, l.layout === "L2" || l.layout === "XL2" || l.layout === "XL2R" ? "L" : fams[0], 0]];
     let real = true;
     const lidOpen = [];  // skrzynki z wiekiem z pliku: otwiera się wieko (zawiasy z tyłu), front jest przykręcony na stałe
     const lidTop = [];   // płaski wierzch zamkniętego wieka z pliku – do niego sięgają zamki frontu
@@ -713,7 +713,8 @@ function vizStack(m, S, st, si, x0, P) {
     const sx = ci => own && cols.length > 1 ? (ci - (cols.length - 1) / 2) * EX * 0.7 : 0;  // moduły obok siebie – na boki
     for (const [ha, hb, f, ci] of housings) {
       grp(sx(ci));
-      const r = stl(modRx(f, ci), CF.mod, [ha, ya, -D], [hb, yb, 0], P.housing);
+      // XL² odwrócony: plik XL² w lustrze (styk ząbków różni się tylko skosem – w oknie 3D niewidoczny)
+      const r = stl(modRx(f, ci), l.layout === "XL2R" ? CF.modR : CF.mod, [ha, ya, -D], [hb, yb, 0], P.housing);
       if (r && r.e.meta && r.e.meta.stopery) for (const [sx, sy, sz] of r.e.meta.stopery) {
         const M = r.M;
         slots.push([M[0] * sx + M[4] * sy + M[8] * sz + M[12], M[1] * sx + M[5] * sy + M[9] * sz + M[13], M[2] * sx + M[6] * sy + M[10] * sz + M[14], (ha + hb) / 2]);
@@ -1029,7 +1030,7 @@ function vizStack(m, S, st, si, x0, P) {
     grp();
     if (S.V.labels) {
       const tags = separate ? fams.map(f => f + st.depth)
-        : [l.layout === "L2" ? `L${st.depth}²` : l.layout === "XL2" ? `XL${st.depth}²` : fams[0] + st.depth];
+        : [l.layout === "L2" ? `L${st.depth}²` : l.layout === "XL2" ? `XL${st.depth}²` : l.layout === "XL2R" ? `XL${st.depth}² M+S` : fams[0] + st.depth];
       // face: etykieta należy do przodu wieży – znika, gdy patrzymy od tyłu
       S.labels.push({ p: [x0 - 14, (ya + yb) / 2, 12 + reach], face: [0, 0, 1], text: `${tags.join(" + ")} · ${l.height}F`, cls: "layer" });
     }
@@ -2135,7 +2136,9 @@ function thumbGet(file, col, bg) {
   if (!p) {
     const shared = VIZ_STL.map.get(file), gen = THUMB.gen.get(file);  // siatka wczytana już przez okno 3D
     const flip = !!gen && gen.typ === "etykieta" && gen.styl !== "wypukly";
-    p = (shared && shared.status === "ok" ? Promise.resolve(shared) : vizStlFetch(file, undefined, gen))
+    // moduł odwrócony: miniatura z pliku USSA, z którego powstaje (bryła mieszana liczy się dopiero przy wydruku)
+    const src = gen && gen.typ === "modul_odwrocony" ? gen.plik : null;
+    p = (shared && shared.status === "ok" ? Promise.resolve(shared) : src ? vizStlFetch(src) : vizStlFetch(file, undefined, gen))
       .then(e => {
         const r = e.status === "ok" ? thumbRender(e, col, bg, flip) : null;
         if (r) {  // błędu nie zapamiętujemy – serwer mógł być chwilowo niedostępny

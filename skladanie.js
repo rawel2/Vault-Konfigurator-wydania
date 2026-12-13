@@ -44,7 +44,7 @@ function asmSteps(st, inst) {
   step("base", tr("Podstawa"), b => addBase(b, st, 1));
   st.layers.forEach((l, li) => {
     const fams = FAMILIES[l.layout], nm = li === 0 ? tr("Warstwa 1 (spód)") : tr("Warstwa {n}", { n: li + 1 });
-    const lay = { SS: `2× S${d}`, SM: `S${d} + M${d}`, L2: `L${d}²`, XL2: `XL${d}²` }[l.layout] || l.layout + d;
+    const lay = { SS: `2× S${d}`, SM: `S${d} + M${d}`, L2: `L${d}²`, XL2: `XL${d}²`, XL2R: `XL${d}² M+S` }[l.layout] || l.layout + d;
     if (l.type === "D") step("m" + l.id, nm + " · " + tr("moduł szuflad {lay} {h}F", { lay, h: l.height }), b => addDrawerModule(b, 1, l, d));
     l.cols.forEach((c, ci) => {
       const fam = fams[ci], side = l.cols.length > 1 ? (ci === 0 ? tr("lewa") : tr("prawa")) : "";

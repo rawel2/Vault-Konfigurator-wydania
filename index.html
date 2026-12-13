@@ -583,7 +583,7 @@ td.est.geom { color: var(--muted); }
   <a href="https://github.com/rawel2/Vault-Konfigurator-wydania/releases/latest" target="_blank" rel="noopener" data-tr>Instrukcja i aktualizacje</a>
 </footer>
 
-<script>window.VAULT_WEB = {"wersja": "1.1.49", "commit": "752d0e1"};</script>
+<script>window.VAULT_WEB = {"wersja": "1.1.50", "commit": "fda015e"};</script>
 <script>
   // pliki z danymi zmieniają się po skanowaniu – wczytuj je zawsze świeże (bez pamięci podręcznej przeglądarki)
   for (const f of ["katalog.js", "dane_druku.js", "drukarki.js", "tlumaczenia.js"])
@@ -661,6 +661,7 @@ const DOCS = window.VAULT_DOCS || [];
 // śruba – po tym, do czego służy (notatka hwAdd); przy śrubach zawsze też „Hardware List” (01 s. 3).
 const DOC_REFS = [
   [/^01\. drawers\/.*\/modules\//, [["02", 7]]],
+  [/^01\. drawers\/06\. xl² families\/|^@moduly\//, [["02", 7]]],
   [/^01\. drawers\/.*\/boxes\//, [["02", 3], ["02", 6]]],
   [/facade cap\.stl$/, [["02", 6]]],
   [/^@poprawki\/zaslepka/, [["02", 6]]],
@@ -760,6 +761,8 @@ function estimate(file) {
   if (!PRINT) return null;
   // front z logo – jak front USSA, z którego powstał (logo to ułamek grama)
   if (file.startsWith("@logo/") && typeof BIN_GEN !== "undefined" && BIN_GEN.get(file)) return estimate(BIN_GEN.get(file).front);
+  // moduł odwrócony – jak moduł USSA, z którego powstał
+  if (file.startsWith("@moduly/") && typeof BIN_GEN !== "undefined" && BIN_GEN.get(file)) return estimate(BIN_GEN.get(file).plik);
   if (file.startsWith("@")) return typeof binEstimate === "function" ? binEstimate(file) : null;  // @gridfinity/, @etykiety/
   const s = PRINT.source[file];
   if (s) return { sec: s[0], g: s[1], src: s[2] ? "calc" : "ussa" };
@@ -779,11 +782,12 @@ function fmtTime(sec) {
 const fmtG = g => g >= 1000 ? (g / 1000).toLocaleString(locale(), { maximumFractionDigits: 2 }) + " kg" : Math.round(g) + " g";
 
 // ---------- Reguły systemu ----------
-const FAMILIES = { S: ["S"], M: ["M"], L: ["L"], XL: ["XL"], SS: ["S", "S"], SM: ["S", "M"], L2: ["S", "S"], XL2: ["S", "M"] };
+const FAMILIES = { S: ["S"], M: ["M"], L: ["L"], XL: ["XL"], SS: ["S", "S"], SM: ["S", "M"], L2: ["S", "S"], XL2: ["S", "M"], XL2R: ["M", "S"] };
 const LAYOUT_LABEL = {
   S: "S", M: "M", L: "L", XL: "XL",
   SS: "2× S (osobne moduły)", SM: "S + M (osobne moduły)",
-  L2: "L² (moduł L, 2 szuflady S)", XL2: "XL² (moduł XL, szuflady S + M)"
+  L2: "L² (moduł L, 2 szuflady S)", XL2: "XL² (moduł XL, szuflady S + M)",
+  XL2R: "XL² odwrócony (moduł XL, szuflady M + S)"
 };
 // S, M, L, XL to oznaczenia – tłumaczone są tylko opisowe etykiety układów
 const layoutLabel = x => (LAYOUT_LABEL[x] !== x ? tr(LAYOUT_LABEL[x]) : x);
@@ -794,15 +798,15 @@ const ROOF_FILE = { grid: "grid", table: "table", bowl: "bowl", under: "under ta
 const ROD_MM = { XL: 504, L: 414, M: 338, S: 248 };
 
 // Szerokość, jaką układ zajmuje w wieży (L = S+S, XL = S+M)
-const LAYOUT_WIDTH = { S: "S", M: "M", L: "L", XL: "XL", SS: "L", L2: "L", SM: "XL", XL2: "XL" };
+const LAYOUT_WIDTH = { S: "S", M: "M", L: "L", XL: "XL", SS: "L", L2: "L", SM: "XL", XL2: "XL", XL2R: "XL" };
 // base = szerokość wieży (null dla warstwy 1 – wtedy dowolny układ, który wyznaczy szerokość)
 function allowedLayouts(type, base) {
-  let list = base ? { S: ["S"], M: ["M"], L: ["L", "SS", "L2"], XL: ["XL", "SM", "XL2"] }[base]
-    : ["S", "M", "L", "SS", "L2", "XL", "SM", "XL2"];
-  if (type === "S") list = list.filter(l => l !== "L2" && l !== "XL2");
+  let list = base ? { S: ["S"], M: ["M"], L: ["L", "SS", "L2"], XL: ["XL", "SM", "XL2", "XL2R"] }[base]
+    : ["S", "M", "L", "SS", "L2", "XL", "SM", "XL2", "XL2R"];
+  if (type === "S") list = list.filter(l => l !== "L2" && l !== "XL2" && l !== "XL2R");
   return list;
 }
-const allowedHeights = layout => (layout === "XL" || layout === "XL2") ? [1] : [1, 2, 4];
+const allowedHeights = layout => (layout === "XL" || layout === "XL2" || layout === "XL2R") ? [1] : [1, 2, 4];
 const allowedPatterns = (type, h) => type === "S" ? [[h]] : PATTERNS[h];
 const baseWidth = stack => stack.layers.length ? LAYOUT_WIDTH[stack.layers[0].layout] : "S";
 
@@ -935,8 +939,8 @@ function normalizeStack(st) {
     const allowed = allowedLayouts(l.type, i ? baseWidth(st) : null);
     if (!allowed.includes(l.layout)) {
       // najbliższy dozwolony odpowiednik: L² skrzynek → 2× S, zmiana L↔XL → bliźniaczy układ, na końcu pełny moduł
-      const alt = [{ L2: "SS", XL2: "SM" }[l.layout], { SS: "SM", SM: "SS", L2: "XL2", XL2: "L2" }[l.layout],
-        { SS: "L", L2: "L", SM: "XL", XL2: "XL" }[l.layout]];
+      const alt = [{ L2: "SS", XL2: "SM", XL2R: "SM" }[l.layout], { SS: "SM", SM: "SS", L2: "XL2", XL2: "L2", XL2R: "L2" }[l.layout],
+        { SS: "L", L2: "L", SM: "XL", XL2: "XL", XL2R: "XL" }[l.layout]];
       l.layout = alt.find(a => allowed.includes(a)) || allowed[0];
     }
     if (!allowedHeights(l.layout).includes(l.height)) l.height = 1;
@@ -1035,6 +1039,19 @@ function fitGen(rodzaj, rx) {
 // to samo co poprawki.nazwa w Pythonie
 const fitGenName = p => p.rodzaj === "zaslepka" ? `zaslepka_frontu_${p.proc}proc` : `prety_zawiasow_${/(S-M|L-XL) Rods\.stl$/i.exec(p.plik)[1].toUpperCase()}_${p.proc}proc`;
 const fitGenFile = p => { const f = "@poprawki/" + fitGenName(p) + ".stl"; if (typeof BIN_GEN !== "undefined") BIN_GEN.set(f, p); return f; };
+
+// Moduł XL² odwrócony – szuflada M po lewej, S po prawej (moduly.py, 2026-12-13, pochodna tylko na własny użytek): samo
+// lustro nie pasuje do sąsiednich warstw (skośne ząbki), więc serwer odbija wnętrze, a ząbki i listwy zostawia z oryginału.
+const REV_GEN_VER = 40;
+const REV_NOTE = { note: "wnętrze w lustrze, ząbki i listwy jak w oryginale" };  // pojemniki.WERSJA z moduly.py – starszy serwer: zwykły moduł XL² i uwaga
+function revModGen(rx) {
+  if (SERVER.ok && (SERVER.pojemnikiWer || 1) < REV_GEN_VER) return null;
+  const plik = findAll(rx)[0];
+  return plik ? { typ: "modul_odwrocony", plik } : null;
+}
+// to samo co moduly.nazwa w Pythonie
+const revModName = p => `modul_XL${/XL(\d)² Module 1F\.stl$/i.exec(p.plik)[1]}-2_odwrocony`;
+const revModFile = p => { const f = "@moduly/" + revModName(p) + ".stl"; if (typeof BIN_GEN !== "undefined") BIN_GEN.set(f, p); return f; };
 // część z pliku USSA albo jej wersja z poprawką pasowania (ta sama ilość i uwaga)
 function addFit(b, rodzaj, G, label, rx, qty, opts) {
   const fg = fitGen(rodzaj, rx);
@@ -1212,6 +1229,11 @@ function addDrawerModule(b, m, l, d) {
   } else if (l.layout === "XL2") {
     b.add(G, "XL{d}² moduł 1F", R`^01\. drawers/[^/]+/xl${d}²/xl${d}² module 1f\.stl$`, m, { v });
     b.add(G, "zatrzask", LATCH, 2 * m);
+  } else if (l.layout === "XL2R") {
+    const rx = R`^01\. drawers/[^/]+/xl${d}²/xl${d}² module 1f\.stl$`, g = revModGen(rx);
+    if (g) b.addGen(G, tr("XL{d}² moduł 1F odwrócony (M + S)", v), revModFile(g), m, g, REV_NOTE.note);
+    else b.add(G, "XL{d}² moduł 1F", rx, m, { v, note: "starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie" });
+    b.add(G, "zatrzask", LATCH, 2 * m);
   } else for (const fam of fams) {
     const f = fam.toLowerCase();
     b.add(G, "{fam}{d} moduł {h}F", R`^01\. drawers/[^/]+/${f}${d}/modules/${f}${d} module ${l.height}f\.stl$`, m, { v: { ...v, fam } });
@@ -1222,7 +1244,7 @@ function addDrawerModule(b, m, l, d) {
   // w każdej ścianie bocznej (2 na F), L² i XL² mają jeszcze przelotową szczelinę w środkowej ścianie (3 na F).
   // Najniższa szczelina szuflady blokuje prowadnicę, pozostałe tylko zaślepiają otwory (zgłoszenie użytkownika
   // 2026-10-26; szczeliny policzone w plikach STL; do 1.1.21 – 2 na szufladę)
-  const walls = l.layout === "L2" || l.layout === "XL2" ? 3 : 2 * fams.length;
+  const walls = l.layout === "L2" || l.layout === "XL2" || l.layout === "XL2R" ? 3 : 2 * fams.length;
   b.add(G, "blokada prowadnic", R`/runners/runner stopper\.stl$`, walls * l.height * m,
     { note: "po 1 w każdej szczelinie ściany modułu: 2 na każde F (L² i XL² – 3)" });
 }
@@ -1542,7 +1564,7 @@ function renderPreview(st) {
     for (const idx of housings) {
       const mm = idx.reduce((n, i) => n + WIDTH_MM[fams[i]], 0);
       const w = separate ? (rowW - GAP * (housings.length - 1)) * mm / famsMM : rowW;
-      const tag = l.layout === "L2" ? `L${st.depth}²` : l.layout === "XL2" ? `XL${st.depth}²` : fams[idx[0]] + st.depth;
+      const tag = l.layout === "L2" ? `L${st.depth}²` : l.layout === "XL2" ? `XL${st.depth}²` : l.layout === "XL2R" ? `XL${st.depth}² M+S` : fams[idx[0]] + st.depth;
       const mod = el("div", { class: "pv-mod " + kind, style: `width:${w}px`, title: `${tag} · ${l.height}F · ${l.type === "D" ? tr("szuflady") : tr("skrzynka")}` },
         el("span", { class: "pv-tag" }, `${tag} ${l.height}F`));
       for (const i of idx) {
@@ -1870,7 +1892,7 @@ function renderResult() {
         tb.append(el("tr", { class: "grp" }, el("td", { colspan: PL ? 5 : 4 }, tr(g)), el("td", { class: "q" }, PRINT ? `${fmtTime(gs[0])} · ${fmtG(gs[1])}` : "")));
       }
       const name = e.missing ? e.file.slice(1) : e.file.split("/").pop();
-      const path = e.missing ? tr("nie znaleziono pliku") : e.gen ? (e.file.startsWith("@przegrodki/") ? tr("generuje konfigurator (zakładka „Przegródki”)") : e.file.startsWith("@pudelka/") ? tr("generuje konfigurator z pudełka USSA z Twojej biblioteki") : e.file.startsWith("@poprawki/") ? tr("generuje konfigurator z części USSA z Twojej biblioteki (poprawka pasowania)") : e.file.startsWith("@etykiety/") || e.file.startsWith("@logo/") ? tr("generuje konfigurator (zakładka „Etykiety”)") : tr("generuje konfigurator (zakładka „Pojemniki gridfinity”)")) : e.file.split("/").slice(0, -1).join(" / ");
+      const path = e.missing ? tr("nie znaleziono pliku") : e.gen ? (e.file.startsWith("@przegrodki/") ? tr("generuje konfigurator (zakładka „Przegródki”)") : e.file.startsWith("@pudelka/") ? tr("generuje konfigurator z pudełka USSA z Twojej biblioteki") : e.file.startsWith("@poprawki/") ? tr("generuje konfigurator z części USSA z Twojej biblioteki (poprawka pasowania)") : e.file.startsWith("@moduly/") ? tr("generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)") : e.file.startsWith("@etykiety/") || e.file.startsWith("@logo/") ? tr("generuje konfigurator (zakładka „Etykiety”)") : tr("generuje konfigurator (zakładka „Pojemniki gridfinity”)")) : e.file.split("/").slice(0, -1).join(" / ");
       const d = doneOf(e), pc = PL ? plateCell(e, d) : null;
       if (pc && pc.stale) stale++;
       tb.append(el("tr", { class: e.missing ? "missing" : d >= e.qty ? "done" : "" },
@@ -2474,7 +2496,7 @@ const COLOR_GROUPS = [
   ["pudelka", "pudełka szuflad i ślizgi", /\/boxes\/|runner slide|^@pudelka\//],
   ["uchwyty", "kręgosłup, uchwyt wysuwany, stopka, uchwyt górny i rączka Heavyweight",
     /^03\. modifications\/(backbone|pull-out handle|feet)\/|wall mount second part|top handle|roof handle/],
-  ["moduly", "moduły (obudowy szuflad i skrzynek) i prowadnice", /module|runner guide/],
+  ["moduly", "moduły (obudowy szuflad i skrzynek) i prowadnice", /module|runner guide|^@moduly\//],
   ["wieka", "wieka skrzynek", /^02\. sustainers\/.*roof/],
   ["dachy", "dachy szuflad", /^01\. drawers\/.*roof/],
   ["modyfikacje", "podstawa, koła, pegboard, uchwyt stały i ścienny", /^03\. modifications\/|^pegboard\//],  // + akcesoria pegboardu (pegboard.js)
@@ -2561,7 +2583,7 @@ function renderColors(parts) {
 
 // pochodne plików USSA tworzone lokalnie – zgoda USSA Design (2026-11) pod warunkiem użytku osobistego
 const personalUse = () => el("p", { class: "hint personal-use" }, "ⓘ " + tr("Części tworzone z plików USSA (etykiety z napisem, fronty z logo, zmienione pudełka szuflad, części z poprawkami pasowania, naprawione siatki) są tylko na Twój własny użytek – nie udostępniaj ich ani nie sprzedawaj."));
-const isDerived = f => /^@(etykiety|logo|pudelka|poprawki)\//.test(f || "");
+const isDerived = f => /^@(etykiety|logo|pudelka|poprawki|moduly)\//.test(f || "");
 
 function renderJob(box, parts) {
   const j = state.job, setj = k => v => { j[k] = v; save(); renderResult(); };
