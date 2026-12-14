@@ -853,9 +853,10 @@ function vizStack(m, S, st, si, x0, P) {
           // dno pudełka 3 mm (pomiar wszystkich rozmiarów S/M/L 2026-11-05 – do tej pory przyjęte 2 mm: przegródki stały 1 mm
           // w dnie, które przebijało cienką krawędź stopy – zrzut użytkownika; płyta i pojemniki też o 1 mm za nisko)
           const DNO = 3;
-          // płyta gridfinity USSA wsunięta przodem w szczelinę przedniej ścianki pudełka (tuż nad dnem, 4 mm wysoka, do 0,92–0,97 mm
-          // od przodu – pomiar S4/S6/M3/L7 2026-11-09); do tej pory 4,9 mm – płyta i pojemniki stały ~4 mm za daleko z tyłu
-          const PLYTA_PRZOD = 0.95;
+          // płyta gridfinity USSA leży na dnie dosunięta do przedniej ścianki: przód 6,75 mm od przodu pudełka, tył przy tylnej
+          // ściance (pomiar S4/M3/M5/L5 2026-12-14, zgłoszenie 10 – zero kolizji); od 2026-11-09 do 1.1.50 było 0,95 mm
+          // („szczelina” w przedniej ściance to zamknięta komora w ściance) – płyta i pojemniki stały 5,8 mm za bardzo z przodu
+          const PLYTA_PRZOD = 6.75;
           const pudlo = (dx = 0) => grp(sd + dx, 0, EX * 0.35 + pull);  // pudełko w pół drogi do frontu
           pudlo();
           const bxr = bxf && stl(boxRx, boxCfg, [ca, fy0 + BOX_UP, -D], [cb, fy1, 0], P.box, bxf);
