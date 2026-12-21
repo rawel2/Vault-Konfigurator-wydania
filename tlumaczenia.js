@@ -1258,7 +1258,14 @@ window.VAULT_I18N = {
 "wnętrze w lustrze, ząbki i listwy jak w oryginale": "interior mirrored, teeth and rails as in the original",
 "starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie": "older server – regular module (S + M); restart the configurator",
 "generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)": "made by the configurator from the USSA module in your library (reversed module)",
-"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "The module {plik} has mesh errors in your library that could not be repaired – {blad}"
+"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "The module {plik} has mesh errors in your library that could not be repaired – {blad}",
+"płetwy podporowe dla wysokich części (na liście: {n})": "support fins for tall parts (in the list: {n})",
+"Wysokie, cienkie części (np. moduły i podstawy 5–7 stojące na tylnej ściance) dostają w płytach 3MF trójkątne płetwy 2 mm po obu stronach, połączone z częścią cienkimi mostkami co 20 mm – nie kołyszą się pod koniec wydruku. Drukuj z brimem, po wydruku odłam płetwy. Kopie STL zostają bez zmian. Jeszcze nie sprawdzone wydrukiem.": "Tall, thin parts (e.g. modules and bases 5–7 standing on their back wall) get triangular 2 mm fins on both sides in the 3MF plates, joined to the part by thin bridges every 20 mm – they don't wobble near the end of the print. Print with a brim and snap the fins off afterwards. STL copies stay unchanged. Not test-printed yet.",
+"Płetwy podporowe pominięte – brak biblioteki manifold3d (pip install manifold3d).": "Support fins skipped – the manifold3d library is missing (pip install manifold3d).",
+"_pletwy": "_fins",
+"płetwy podporowe: {name}": "support fins: {name}",
+"{name}: nie udało się utworzyć płetw podporowych ({err})": "{name}: could not create support fins ({err})",
+"Płetwy podporowe (rodzaje części: {n}): dodatkowa część „płetwy”, połączona z częścią cienkimi mostkami co {co} mm. Drukuj z brimem; po wydruku odłam płetwy i oczyść ślady mostków.": "Support fins (kinds of parts: {n}): an extra part \"fins\", joined to the part by thin bridges every {co} mm. Print with a brim; afterwards snap the fins off and clean up the bridge marks."
 },
 "de": {
 "Język:": "Sprache:",
@@ -2515,7 +2522,14 @@ window.VAULT_I18N = {
 "wnętrze w lustrze, ząbki i listwy jak w oryginale": "Innenteil gespiegelt, Zähne und Leisten wie im Original",
 "starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie": "älterer Server – normales Modul (S + M); starte den Konfigurator neu",
 "generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)": "erzeugt der Konfigurator aus dem USSA-Modul deiner Bibliothek (gespiegeltes Modul)",
-"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "Das Modul {plik} hat in der Bibliothek Netzfehler, die sich nicht reparieren ließen – {blad}"
+"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "Das Modul {plik} hat in der Bibliothek Netzfehler, die sich nicht reparieren ließen – {blad}",
+"płetwy podporowe dla wysokich części (na liście: {n})": "Stützfinnen für hohe Teile (in der Liste: {n})",
+"Wysokie, cienkie części (np. moduły i podstawy 5–7 stojące na tylnej ściance) dostają w płytach 3MF trójkątne płetwy 2 mm po obu stronach, połączone z częścią cienkimi mostkami co 20 mm – nie kołyszą się pod koniec wydruku. Drukuj z brimem, po wydruku odłam płetwy. Kopie STL zostają bez zmian. Jeszcze nie sprawdzone wydrukiem.": "Hohe, dünne Teile (z. B. Module und Basen 5–7, die auf der Rückwand stehen) bekommen in den 3MF-Platten dreieckige 2-mm-Finnen auf beiden Seiten, mit dünnen Stegen alle 20 mm mit dem Teil verbunden – sie wackeln gegen Ende des Drucks nicht. Mit Brim drucken und die Finnen danach abbrechen. STL-Kopien bleiben unverändert. Noch nicht testgedruckt.",
+"Płetwy podporowe pominięte – brak biblioteki manifold3d (pip install manifold3d).": "Stützfinnen übersprungen – die Bibliothek manifold3d fehlt (pip install manifold3d).",
+"_pletwy": "_Finnen",
+"płetwy podporowe: {name}": "Stützfinnen: {name}",
+"{name}: nie udało się utworzyć płetw podporowych ({err})": "{name}: Stützfinnen konnten nicht erstellt werden ({err})",
+"Płetwy podporowe (rodzaje części: {n}): dodatkowa część „płetwy”, połączona z częścią cienkimi mostkami co {co} mm. Drukuj z brimem; po wydruku odłam płetwy i oczyść ślady mostków.": "Stützfinnen (Arten von Teilen: {n}): ein zusätzliches Teil „Finnen“, mit dünnen Stegen alle {co} mm mit dem Teil verbunden. Mit Brim drucken; danach die Finnen abbrechen und die Stegreste säubern."
 },
 "zh": {
 "Język:": "语言：",
@@ -3772,7 +3786,14 @@ window.VAULT_I18N = {
 "wnętrze w lustrze, ząbki i listwy jak w oryginale": "内部镜像，齿和导轨与原件相同",
 "starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie": "服务器较旧——使用普通模块（S + M）；请重新启动配置器",
 "generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)": "由配置器根据你模型库中的 USSA 模块生成（反向模块）",
-"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "模块 {plik} 在模型库中有无法修复的网格错误——{blad}"
+"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "模块 {plik} 在模型库中有无法修复的网格错误——{blad}",
+"płetwy podporowe dla wysokich części (na liście: {n})": "高零件的支撑鳍片（列表中：{n}）",
+"Wysokie, cienkie części (np. moduły i podstawy 5–7 stojące na tylnej ściance) dostają w płytach 3MF trójkątne płetwy 2 mm po obu stronach, połączone z częścią cienkimi mostkami co 20 mm – nie kołyszą się pod koniec wydruku. Drukuj z brimem, po wydruku odłam płetwy. Kopie STL zostają bez zmian. Jeszcze nie sprawdzone wydrukiem.": "高而薄的零件（例如以背面站立打印的 5–7 号模块和底座）在 3MF 打印板中两侧会加上 2 mm 三角形鳍片，每隔 20 mm 用细桥与零件相连——打印后期不会晃动。请加裙边（brim）打印，打印后掰掉鳍片。STL 副本保持不变。尚未经过实际打印验证。",
+"Płetwy podporowe pominięte – brak biblioteki manifold3d (pip install manifold3d).": "已跳过支撑鳍片——缺少 manifold3d 库（pip install manifold3d）。",
+"_pletwy": "_fins",
+"płetwy podporowe: {name}": "支撑鳍片：{name}",
+"{name}: nie udało się utworzyć płetw podporowych ({err})": "{name}：无法创建支撑鳍片（{err}）",
+"Płetwy podporowe (rodzaje części: {n}): dodatkowa część „płetwy”, połączona z częścią cienkimi mostkami co {co} mm. Drukuj z brimem; po wydruku odłam płetwy i oczyść ślady mostków.": "支撑鳍片（零件种类：{n}）：附加部件“鳍片”，每隔 {co} mm 用细桥与零件相连。请加裙边（brim）打印；打印后掰掉鳍片并清理细桥痕迹。"
 },
 "es": {
 "Język:": "Idioma:",
@@ -5029,7 +5050,14 @@ window.VAULT_I18N = {
 "wnętrze w lustrze, ząbki i listwy jak w oryginale": "interior en espejo, dientes y listones como en el original",
 "starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie": "servidor antiguo: módulo normal (S + M); reinicia el configurador",
 "generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)": "lo genera el configurador a partir del módulo USSA de tu biblioteca (módulo invertido)",
-"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "El módulo {plik} tiene errores de malla en la biblioteca que no se pudieron reparar: {blad}"
+"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "El módulo {plik} tiene errores de malla en la biblioteca que no se pudieron reparar: {blad}",
+"płetwy podporowe dla wysokich części (na liście: {n})": "aletas de soporte para piezas altas (en la lista: {n})",
+"Wysokie, cienkie części (np. moduły i podstawy 5–7 stojące na tylnej ściance) dostają w płytach 3MF trójkątne płetwy 2 mm po obu stronach, połączone z częścią cienkimi mostkami co 20 mm – nie kołyszą się pod koniec wydruku. Drukuj z brimem, po wydruku odłam płetwy. Kopie STL zostają bez zmian. Jeszcze nie sprawdzone wydrukiem.": "Las piezas altas y delgadas (p. ej. módulos y bases 5–7 apoyados sobre su pared trasera) reciben en las placas 3MF aletas triangulares de 2 mm a ambos lados, unidas a la pieza con puentes finos cada 20 mm – no se tambalean al final de la impresión. Imprime con borde (brim) y después rompe las aletas. Las copias STL no cambian. Aún sin probar impreso.",
+"Płetwy podporowe pominięte – brak biblioteki manifold3d (pip install manifold3d).": "Aletas de soporte omitidas – falta la biblioteca manifold3d (pip install manifold3d).",
+"_pletwy": "_aletas",
+"płetwy podporowe: {name}": "aletas de soporte: {name}",
+"{name}: nie udało się utworzyć płetw podporowych ({err})": "{name}: no se pudieron crear las aletas de soporte ({err})",
+"Płetwy podporowe (rodzaje części: {n}): dodatkowa część „płetwy”, połączona z częścią cienkimi mostkami co {co} mm. Drukuj z brimem; po wydruku odłam płetwy i oczyść ślady mostków.": "Aletas de soporte (tipos de piezas: {n}): una pieza adicional «aletas», unida a la pieza con puentes finos cada {co} mm. Imprime con borde (brim); después rompe las aletas y limpia las marcas de los puentes."
 },
 "fr": {
 "Język:": "Langue :",
@@ -6286,6 +6314,13 @@ window.VAULT_I18N = {
 "wnętrze w lustrze, ząbki i listwy jak w oryginale": "intérieur en miroir, dents et rails comme l’original",
 "starszy serwer – moduł zwykły (S + M); uruchom konfigurator ponownie": "serveur plus ancien – module normal (S + M) ; redémarrez le configurateur",
 "generuje konfigurator z modułu USSA z Twojej biblioteki (moduł odwrócony)": "créé par le configurateur à partir du module USSA de votre bibliothèque (module inversé)",
-"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "Le module {plik} a des erreurs de maillage dans la bibliothèque qui n’ont pas pu être réparées – {blad}"
+"Moduł {plik} ma w bibliotece błędy siatki, których nie udało się naprawić – {blad}": "Le module {plik} a des erreurs de maillage dans la bibliothèque qui n’ont pas pu être réparées – {blad}",
+"płetwy podporowe dla wysokich części (na liście: {n})": "ailettes de support pour les pièces hautes (dans la liste : {n})",
+"Wysokie, cienkie części (np. moduły i podstawy 5–7 stojące na tylnej ściance) dostają w płytach 3MF trójkątne płetwy 2 mm po obu stronach, połączone z częścią cienkimi mostkami co 20 mm – nie kołyszą się pod koniec wydruku. Drukuj z brimem, po wydruku odłam płetwy. Kopie STL zostają bez zmian. Jeszcze nie sprawdzone wydrukiem.": "Les pièces hautes et fines (p. ex. modules et bases 5–7 posés sur leur paroi arrière) reçoivent dans les plaques 3MF des ailettes triangulaires de 2 mm des deux côtés, reliées à la pièce par de fins ponts tous les 20 mm – elles ne vacillent pas en fin d’impression. Imprimez avec une bordure (brim), puis détachez les ailettes. Les copies STL restent inchangées. Pas encore testé à l’impression.",
+"Płetwy podporowe pominięte – brak biblioteki manifold3d (pip install manifold3d).": "Ailettes de support ignorées – la bibliothèque manifold3d manque (pip install manifold3d).",
+"_pletwy": "_ailettes",
+"płetwy podporowe: {name}": "ailettes de support : {name}",
+"{name}: nie udało się utworzyć płetw podporowych ({err})": "{name} : impossible de créer les ailettes de support ({err})",
+"Płetwy podporowe (rodzaje części: {n}): dodatkowa część „płetwy”, połączona z częścią cienkimi mostkami co {co} mm. Drukuj z brimem; po wydruku odłam płetwy i oczyść ślady mostków.": "Ailettes de support (types de pièces : {n}) : une pièce supplémentaire « ailettes », reliée à la pièce par de fins ponts tous les {co} mm. Imprimez avec une bordure (brim) ; ensuite détachez les ailettes et nettoyez les traces des ponts."
 }
 };

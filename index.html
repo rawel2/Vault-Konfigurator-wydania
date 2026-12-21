@@ -583,7 +583,7 @@ td.est.geom { color: var(--muted); }
   <a href="https://github.com/rawel2/Vault-Konfigurator-wydania/releases/latest" target="_blank" rel="noopener" data-tr>Instrukcja i aktualizacje</a>
 </footer>
 
-<script>window.VAULT_WEB = {"wersja": "1.1.51", "commit": "d01f9c1"};</script>
+<script>window.VAULT_WEB = {"wersja": "1.1.52", "commit": "d1f0fa7"};</script>
 <script>
   // pliki z danymi zmieniają się po skanowaniu – wczytuj je zawsze świeże (bez pamięci podręcznej przeglądarki)
   for (const f of ["katalog.js", "dane_druku.js", "drukarki.js", "tlumaczenia.js"])
@@ -2261,6 +2261,13 @@ function updateSettings() {
 }
 // ilość do zlecenia: z opcją „tylko niewydrukowane” bez sztuk oznaczonych jako wydrukowane
 const jobQty = e => state.job.skipDone ? e.qty - doneOf(e) : e.qty;
+// płetwy podporowe dla wysokich, cienkich części (druk.py: pletwy_osie – ta sama reguła): co najmniej 150 mm wysokości
+// i 3,5 × wyższa niż gruba (prośba użytkownika 2026-12-21, pomysł z VAULTaway)
+function finsFor(file) {
+  const g = VAULT_GEOM[file];
+  if (/manual supports\//i.test(file)) return false;  // same podpory – zwężające się kolce (druk.PLETWY_POMIN)
+  return !!g && g[4] >= 150 && g[4] >= 3.5 * Math.min(g[2], g[3]);
+}
 function jobPayload(parts) {
   const j = state.job;
   return {
@@ -2273,7 +2280,7 @@ function jobPayload(parts) {
         ...(color ? { color, color_name: colorName(color) } : {}) };
     }),
     csv: csvText(),
-    opts: { copy: j.copy, make3mf: j.make3mf, printer: j.printer, bed: j.bed, gap: j.gap, clean: !!j.clean,
+    opts: { copy: j.copy, make3mf: j.make3mf, printer: j.printer, bed: j.bed, gap: j.gap, clean: !!j.clean, fins: !!(j.fins && j.make3mf),
       project: !!(j.project && PRINTERS[j.printer] && PRINTERS[j.printer].bambu) }
   };
 }
@@ -2618,6 +2625,8 @@ function renderJob(box, parts) {
     el("div", { class: "row" }, chk(j.copy, tr("skopiuj pliki STL do folderu do_druku"), setj("copy")),
       chk(j.make3mf, tr("utwórz płyty 3MF z rozmieszczonymi częściami"), setj("make3mf"))),
     el("div", { class: "row" }, chk(!!j.clean, tr("najpierw wyczyść folder wyników (usuwa wcześniejsze wyniki)"), setj("clean"))),
+    j.make3mf ? el("div", { class: "row" }, chk(!!j.fins, tr("płetwy podporowe dla wysokich części (na liście: {n})", { n: ok.filter(e => finsFor(e.file)).length }), setj("fins")),
+      help(tr("Wysokie, cienkie części (np. moduły i podstawy 5–7 stojące na tylnej ściance) dostają w płytach 3MF trójkątne płetwy 2 mm po obu stronach, połączone z częścią cienkimi mostkami co 20 mm – nie kołyszą się pod koniec wydruku. Drukuj z brimem, po wydruku odłam płetwy. Kopie STL zostają bez zmian. Jeszcze nie sprawdzone wydrukiem."))) : null,
     dn || j.skipDone ? el("div", { class: "row" }, chk(!!j.skipDone, tr("tylko niewydrukowane (pomiń {n} szt. oznaczonych na liście „Do druku”)", { n: dn }), setj("skipDone"))) : null,
     pr && pr.bambu && j.make3mf ? el("div", { class: "row" },
       chk(j.project, tr("jeden projekt {slicer} ze wszystkimi płytami (zamiast osobnych plików 3MF)", { slicer: pr.bambu.slicer || "Bambu Studio" }), setj("project"))) : null,
