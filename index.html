@@ -583,7 +583,7 @@ td.est.geom { color: var(--muted); }
   <a href="https://github.com/rawel2/Vault-Konfigurator-wydania/releases/latest" target="_blank" rel="noopener" data-tr>Instrukcja i aktualizacje</a>
 </footer>
 
-<script>window.VAULT_WEB = {"wersja": "1.1.52", "commit": "d1f0fa7"};</script>
+<script>window.VAULT_WEB = {"wersja": "1.1.53", "commit": "1702f15"};</script>
 <script>
   // pliki z danymi zmieniają się po skanowaniu – wczytuj je zawsze świeże (bez pamięci podręcznej przeglądarki)
   for (const f of ["katalog.js", "dane_druku.js", "drukarki.js", "tlumaczenia.js"])
@@ -1016,15 +1016,18 @@ const HW = {
 // Pudełka szuflad z pliku USSA zmienione na komputerze użytkownika (pudelka.py, zgoda USSA Design – tylko na własny użytek):
 // wkład „gridbox” – płyta gridfinity w dnie, z otworami w dnie pod kieszeniami; opcja „bez otworów na piny” (Ustawienia) –
 // zalane otwory na piny przegródek w szufladach bez Grid Dividers. XL – bez zmian (pudełko w pliku pod kątem).
+const BOX_UPD_VER = 42;  // od tej wersji pudelka.py przyjmuje pudełka „… Upd.stl”
 const BOX_GEN_VER = 34;  // pojemniki.WERSJA z pudelka.py – starszy serwer: zwykłe pudełko USSA (i płyta USSA zamiast płyty w dnie)
 function boxGen(fam, d, h, ins) {
   if (SERVER.ok && (SERVER.pojemnikiWer || 1) < BOX_GEN_VER) return null;
   if (fam === "XL" || !(ins === "gridbox" || (state.boxNoHoles && ins !== "dividers"))) return null;
-  const plik = findAll(R`^01\. drawers/[^/]+/${fam.toLowerCase()}${d}/boxes/${fam.toLowerCase()}${d} box ${h}f\.stl$`)[0];
+  // źródło: pudełko Upd, gdy jest w bibliotece (grubsze słupki podpórki w szczelinie na ślizg); starszy serwer zna tylko stare pliki
+  const f = fam.toLowerCase(), upd = !SERVER.ok || (SERVER.pojemnikiWer || 1) >= BOX_UPD_VER;
+  const plik = findAll(upd ? drawerBoxRx(f, d, h) : R`^01\. drawers/[^/]+/${f}${d}/boxes/${f}${d} box ${h}f\.stl$`)[0];
   return plik ? { typ: "pudelko", plik, plyta: ins === "gridbox" } : null;
 }
 // to samo co pudelka.nazwa w Pythonie
-const boxGenName = p => { const m = /\/([SML])(\d)\/Boxes\/[SML]\d Box (\d)F\.stl$/i.exec(p.plik); return `pudelko_${m[1].toUpperCase()}${m[2]}_${m[3]}F_` + (p.plyta ? "plyta" : "bez_otworow"); };
+const boxGenName = p => { const m = /\/([SML])(\d)\/Boxes\/[SML]\d Box (\d)F(?: Upd)?\.stl$/i.exec(p.plik); return `pudelko_${m[1].toUpperCase()}${m[2]}_${m[3]}F_` + (p.plyta ? "plyta" : "bez_otworow"); };
 const boxGenFile = p => { const f = "@pudelka/" + boxGenName(p) + ".stl"; if (typeof BIN_GEN !== "undefined") BIN_GEN.set(f, p); return f; };
 
 // Poprawki pasowania (poprawki.py, 2026-12-02, pomysł z VAULTaway; pochodne tylko na własny użytek): zaślepka frontu
