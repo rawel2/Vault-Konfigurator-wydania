@@ -1,4 +1,4 @@
-# Konfigurator VAULT – wydania
+# Konfigurator VAULT
 
 🇬🇧 [English version](README.md)
 
@@ -8,7 +8,8 @@
 Program do konfiguracji wież z pojemników VAULT: lista plików STL z ilościami, elementy niedrukowane, szacunek czasu
 i filamentu, płyty 3MF dla drukarki i wizualizacja 3D, a do tego pojemniki gridfinity i etykiety frontów z napisem
 i symbolami. Działa lokalnie na Windows, macOS i Linuxie, bez internetu. Język programu zmienia się w Ustawieniach
-(prawy górny róg): Polski, English, Deutsch, Français, Español, 中文. To repozytorium zawiera tylko gotowe wydania.
+(prawy górny róg): Polski, English, Deutsch, Français, Español, 中文. To repozytorium zawiera
+gotowe wydania i kod źródłowy ([konfigurator/](konfigurator)).
 
 ## Wypróbuj online
 
@@ -55,6 +56,16 @@ konfiguratorem albo ponowne uruchomienie instalatora – ustawienia zostają.
 - **VAULT STL repair** – naprawia za jednym razem błędy siatek całej biblioteki STL tą samą usługą Windows, której
   Bambu Studio używa w „Napraw model”, i zapisuje naprawioną kopię biblioteki (koniec pytań o naprawę przy każdym
   wczytaniu): https://github.com/rawel2/vault-stl-repair (Windows 10/11, Python).
+
+## Kod źródłowy
+
+Cały kod jest w folderze [`konfigurator/`](konfigurator) (Python i JavaScript bez bibliotek, licencja MIT) – te same pliki
+co w paczce wydania, aktualizowane przy każdym wydaniu. Praca nad programem toczy się w prywatnym repozytorium, więc
+w historii jest tu jeden commit na wydanie. Uruchomienie z kodu: `uruchom.bat` (Windows) albo `run.sh` (macOS, Linux)
+w tym folderze.
+
+Błędy i pomysły: [Issues](../../issues). Pull requesty też są mile widziane – przyjęte zmiany są przenoszone do prywatnego
+repozytorium z zachowaniem autorstwa i pojawiają się tu z następnym wydaniem.
 
 ## Projekty społeczności
 

@@ -1,4 +1,4 @@
-# VAULT Configurator – releases
+# VAULT Configurator
 
 🇵🇱 [Wersja polska](README.pl.md)
 
@@ -8,7 +8,7 @@
 A configurator for VAULT storage towers: STL file list with quantities, hardware, print time and filament estimate,
 3MF plates and a 3D view, plus gridfinity bins and front labels with text and symbols. Runs locally on Windows, macOS
 and Linux, offline. The program language is switched in Settings (top right): English, Polski, Deutsch, Français,
-Español, 中文. This repository holds only the releases.
+Español, 中文. This repository holds the releases and the source code ([konfigurator/](konfigurator)).
 
 ## Try it online
 
@@ -50,6 +50,16 @@ The folder with the VAULT STL files is chosen later, in the program ("VAULT STL 
 
 Full manual: **`VAULT_manual_EN.pdf`** in the release. To update, click "Update" in the bar above the configurator,
 or run the installer again – your settings are kept.
+
+## Source code
+
+The full source is in [`konfigurator/`](konfigurator) (Python and plain JavaScript, MIT licence) – the same files as in the
+release package, updated with every release. Development happens in a private repository, so the history here is one commit
+per release. Code comments are in Polish. To run it from source, start `run.bat` (Windows) or `run.sh` (macOS, Linux) in
+that folder.
+
+Bug reports and ideas: [Issues](../../issues). Pull requests are welcome too – accepted changes are copied to the
+private repository, keeping your authorship, and appear here with the next release.
 
 ## Tools
 
