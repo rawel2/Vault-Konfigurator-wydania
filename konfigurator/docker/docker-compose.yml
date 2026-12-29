@@ -1,0 +1,34 @@
+# Konfigurator VAULT – Docker Compose (Synology Container Manager → Projekt, albo `docker compose up -d --build`).
+# VAULT configurator – Docker Compose (Synology Container Manager → Project, or `docker compose up -d --build`).
+#
+# Folder projektu / project folder:
+#   docker-compose.yml, Dockerfile, docker-entrypoint.sh, .dockerignore   – te pliki / these files
+#   vault2/        – biblioteka STL/PDF USSA (skopiuj swoją) / your USSA STL/PDF library
+#   konfigurator/  – program, ustawienia, pamięć geometrii, siatki_cache / program, settings, caches
+#   do_druku/      – wyniki / output
+#   Oba utwórz puste przed startem – Docker na Synology nie tworzy folderów wolumenów („Bind mount failed”).
+#   Create both (empty) before the first start – Docker on Synology does not create bind-mount folders.
+# Aktualizacja do nowego wydania / update to a new release:
+#   docker compose build --pull --no-cache && docker compose up -d   (Container Manager: Projekt → Kompiluj / Build)
+services:
+  vault:
+    build:
+      context: .
+      # args:
+      #   ZIP_URL: https://github.com/rawel2/Vault-Konfigurator-wydania/releases/download/v1.1.18/vault-konfigurator.zip
+    image: vault-konfigurator
+    container_name: vault-konfigurator
+    restart: unless-stopped
+    ports:
+      - "8766:8766"
+    environment:
+      # adresy, pod którymi otwierasz konfigurator w przeglądarce (bez nich API odrzuca zapytania – ochrona przed
+      # obcymi stronami) / addresses you open the configurator with (without them the API rejects requests)
+      VAULT_HOSTS: "192.168.1.50:8766,nas.local:8766"
+      # język komunikatów serwera i nazw plików wyniku / language of server messages and output file names: pl, en, de
+      LANG: pl_PL.UTF-8
+      TZ: Europe/Warsaw
+    volumes:
+      - ./konfigurator:/vault/konfigurator
+      - ./vault2:/vault/vault2:ro
+      - ./do_druku:/vault/do_druku

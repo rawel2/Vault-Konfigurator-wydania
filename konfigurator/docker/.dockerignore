@@ -1,0 +1,5 @@
+# Do obrazu trafiają tylko skrypt startowy i (opcjonalnie) lokalna paczka – w folderze projektu leżą gigabajty STL.
+# Only the entrypoint and (optionally) a local package go into the image – the project folder holds gigabytes of STL.
+*
+!docker-entrypoint.sh
+!vault-konfigurator.zip

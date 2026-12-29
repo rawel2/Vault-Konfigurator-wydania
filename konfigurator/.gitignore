@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+# ścieżki konkretnego komputera (biblioteka VAULT, katalog wyjściowy) – tworzone przez skanuj.py / panel Biblioteka
+ustawienia.json
+
+# wydania budowane przez tools/wydanie.py
+dist/
+
+# pliki tymczasowe druku instrukcji (tools/instrukcja.py)
+docs/_druk_*.html
+
+# prywatne środowisko Pythona tworzone przez run.sh (macOS/Linux)
+.venv/
+
+# uproszczone siatki do okna 3D (pochodne plików STL USSA – tylko lokalnie, siatki3d.py)
+siatki_cache/
+
+# dziennik nieudanej instalacji numpy (run.sh)
+numpy_instalacja.log

@@ -1,0 +1,133 @@
+<!doctype html>
+<!--
+  Test wizualizacji 3D: wczytuje konfigurator w ramce z przykładową wieżą, otwiera okno 3D i liczy klatki ręcznie
+  (działa też w przeglądarce bez okna, gdzie requestAnimationFrame stoi). Zapisany projekt jest przywracany po teście.
+  Adres (serwer z uruchom.bat): http://127.0.0.1:8766/konfigurator/tools/test_wizualizacja.html#widok=q&otwarte=1&wymiary=1&wszystkie=1
+  Inne parametry: zoom=0.3 (przybliżenie), obrot=1.57,0.1 (kąt widoku w radianach; −1.57 = lewy bok), kluczyk=hidden, lang=en, dach=grid|table|bowl|under|heavy, paleta=ussa|black|white|graphite|forest|druk, kolory=e8662b,5522ee,5522ee,3a5bbf,6ab04c[,f2a541] (własne: obudowa, fronty szuflad, fronty skrzynek, pudełka, drobne, pojemniki),
+  kola=0, stopka=0, wklad=1 (wkład gridfinity w skrzynkach i szufladach), glebokosc=3…7, zlozone=0 (widok rozłożony), przegr=2 (przegródki w skrzynkach), wnetrze=dividers|sealed,
+  kregoslup=ded|uni|none, pegboard=ikea|ussa|none, sciana=1, uchwyt=staly|wysuwany|oba,
+  stl=0 (widok uproszczony – bryły poglądowe), okno=0 (bez okna 3D – sam konfigurator), zakladka=print|hw|job, wieza=skrzynki (f=1|2|4 – wysokość skrzynek,
+  uklad=S|M|L|XL – jedna skrzynka tej szerokości na szufladzie 1F), rozsun=0…1 (rozsunięcie w trzech osiach), rzut=1 (bez perspektywy).
+  Zrzut bez okna:
+    msedge --headless=new --enable-unsafe-swiftshader --user-data-dir=<tymczasowy> --window-size=1400,900
+           --virtual-time-budget=4000 --screenshot=<plik.png> "<adres powyżej>"
+  W tytule strony pojawia się „OK” albo „BŁĄD: …”.
+-->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>test wizualizacji</title>
+<style>html, body { margin: 0; height: 100%; } iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }</style>
+</head>
+<body>
+<script>
+const KLUCZ = "vault-konfigurator-v1";
+const opcje = Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(p => p.split("=")));
+const kol = (h, extra = {}) => ({ pattern: [h], insert: "none", sInt: "flat", div: { n: 0, w: 0, d: 0, s: 0, sc: 0, ss: 0 }, ...extra });
+const mods = (m = {}) => ({ base: false, baseSplit: false, wheels: false, feet: false, backbone: "none", pegboard: "none", wall: false, handleStatic: false, handlePull: false, ...m });
+const TEST = {
+  lang: opcje.lang || "pl", current: 0, key: opcje.kluczyk || "normal", rails: "always", extras: [], tab: opcje.zakladka || "print", speed: 1, price: 80,
+  job: { printer: "h2d", bed: [350, 320, 320], gap: 5, copy: true, make3mf: true },
+  viz: { palette: opcje.kolory ? "custom" : opcje.paleta || "ussa", labels: true,
+    ...(opcje.kolory ? Object.fromEntries(opcje.kolory.split(",").map((c, i) => [["housing", "front", "sust", "box", "lock", "bins"][i], "#" + c])) : {}),
+    dims: opcje.wymiary === "1", all: opcje.wszystkie === "1", rotate: false, stl: opcje.stl !== "0", packed: opcje.zlozone !== "0",
+    explode: +opcje.rozsun || 0, ortho: opcje.rzut === "1" },
+  stacks: [
+    { id: 1, name: "Warsztat", qty: 2, depth: 4, roof: opcje.dach || "grid", topHandle: true,
+      layers: [
+        { id: 2, type: "D", layout: "L2", height: 1, cols: [kol(1), kol(1)] },
+        { id: 3, type: "D", layout: "L", height: 4, cols: [kol(4, { pattern: [2, 1, 1], insert: "grid" })] },
+        { id: 4, type: "S", layout: "SS", height: 2, cols: [kol(2, { grid: true }), kol(2)] },
+        { id: 5, type: "D", layout: "L", height: 2, cols: [kol(2, { pattern: [1, 1] })] },
+      ],
+      mods: mods({ base: true, wheels: opcje.kola !== "0", feet: opcje.stopka !== "0", backbone: opcje.kregoslup || "ded",
+        pegboard: opcje.pegboard || "ikea", wall: opcje.sciana === "1", handleStatic: ["staly", "oba"].includes(opcje.uchwyt), handlePull: ["wysuwany", "oba"].includes(opcje.uchwyt) }) },
+    { id: 6, name: "Biurko", qty: 1, depth: 3, roof: "table", topHandle: false,
+      layers: [
+        { id: 7, type: "D", layout: "S", height: 2, cols: [kol(2, { pattern: [1, 1] })] },
+        { id: 8, type: "D", layout: "S", height: 1, cols: [kol(1)] },
+      ],
+      mods: mods({ base: true, feet: true, handleStatic: true }) },
+  ],
+};
+// wieza=skrzynki – sama wieża L4² 2F + 2× skrzynka S4 4F (zgłoszenie użytkownika: wieka skrzynek);
+// uklad=S|M|L|XL – zamiast tego szuflada 1F i jedna skrzynka tej szerokości (zawiasy S/M – jeden górny, L/XL – dwa)
+if (opcje.wieza === "skrzynki") {
+  const f = +(opcje.f || 4), u = opcje.uklad;
+  TEST.stacks = [{ id: 1, name: "Skrzynki", qty: 1, depth: 4, roof: "grid", topHandle: false, mods: mods(),
+    layers: u ? [{ id: 2, type: "D", layout: u, height: 1, cols: [kol(1)] }, { id: 3, type: "S", layout: u, height: f, cols: [kol(f)] }]
+      : [{ id: 2, type: "D", layout: "L2", height: 2, cols: [kol(2), kol(2)] }, { id: 3, type: "S", layout: "SS", height: f, cols: [kol(4), kol(4)] }] }];
+}
+// wklad=1 – wkład gridfinity we wszystkich skrzynkach i szufladach; glebokosc=3…7 – głębokość wszystkich zestawów
+if (opcje.wklad) for (const st of TEST.stacks) for (const l of st.layers) for (const c of l.cols) if (l.type === "S") c.grid = true; else c.insert = "grid";
+if (opcje.glebokosc) for (const st of TEST.stacks) st.depth = +opcje.glebokosc;
+// gd=1 – przegródki Grid Dividers w każdej szufladzie: w poprzek przez środek, wzdłuż przez środek (dzieli się na dwie),
+// od poprzecznej do tyłu w ¼ szerokości i krótka z wolnym końcem (gd=1 – z zaokrąglonym zakończeniem); gdh=34.5 – wysokość
+if (opcje.gd) {
+  TEST.gd = {}; TEST.gdCap = true;
+  const C = { S: 12, M: 20, L: 26, XL: 34 }, FAM = { S: ["S"], M: ["M"], L: ["L"], XL: ["XL"], SS: ["S", "S"], SM: ["S", "M"], L2: ["S", "S"], XL2: ["S", "M"] };
+  for (const st of TEST.stacks) for (const l of st.layers) if (l.type === "D") l.cols.forEach((c, ci) => {
+    c.insert = "dividers";
+    const n = C[FAM[l.layout][ci]], R = 4 * st.depth, mr = Math.round((R - 1) / 2), mc = Math.round((n - 1) / 2);
+    c.pattern.forEach((h, k) => TEST.gd[`i:${st.id}:${l.id}:${ci}:${k}`] = { hgt: +(opcje.gdh || 20), lines: [
+      { o: "h", a: mr, s: -1, e: n }, { o: "v", a: mc, s: -1, e: mr }, { o: "v", a: mc, s: mr, e: R },
+      { o: "v", a: Math.round(n / 4), s: mr, e: R }, { o: "h", a: Math.max(2, mr - 4), s: mc, e: Math.min(n - 1, mc + 6) }],
+      // łuki: zawrót przed poprzeczną (od tyłu do przodu) i narożnik przy prawym tylnym rogu
+      arcs: [{ u: 3, v: 3, r: 2, kat: 180, a0: 0 }, { u: n - 5, v: R - 5, r: 3, kat: 90, a0: 0 }] });
+  });
+}
+// przegr=N – N przegródek każdego rodzaju w skrzynkach; wnetrze=flat|dividers|sealed – wnętrze skrzynek L/XL
+for (const st of TEST.stacks) for (const l of st.layers) if (l.type === "S") for (const c of l.cols) {
+  if (opcje.przegr) { const n = +opcje.przegr; c.div = { n, w: n, d: n, s: n, sc: n, ss: n }; }
+  if (opcje.wnetrze) c.sInt = opcje.wnetrze;
+}
+const zapisany = localStorage.getItem(KLUCZ);
+localStorage.setItem(KLUCZ, JSON.stringify(TEST));
+const przywroc = () => { if (zapisany === null) localStorage.removeItem(KLUCZ); else localStorage.setItem(KLUCZ, zapisany); };
+
+const f = document.createElement("iframe");
+f.src = "../index.html";
+f.onload = () => {
+  const w = f.contentWindow;
+  try {
+    const bledy = [];
+    w.addEventListener("error", e => bledy.push(e.message));
+    if (opcje.okno === "0") { document.title = "OK (bez okna 3D)"; return; }  // zrzut samego konfiguratora
+    w.openViz();
+    const V = w.eval("VIZ");  // let w skrypcie strony – nie jest właściwością window
+    for (let i = 0; i < 5; i++) V.step(16);
+    // siatki z plików STL wczytują się w tle, falami (zaślepki, zamki i blokady – po wczytaniu frontów i modułów) –
+    // czekamy, aż przez ~1 s nic się nie wczytuje (najwyżej 90 s)
+    const STL = w.eval("VIZ_STL"), start = Date.now();
+    let spokoj = 0;
+    const gotowe = () => {
+      V.step(16);
+      spokoj = [...STL.map.values()].some(e => e.status === "loading") ? 0 : spokoj + 1;
+      if (spokoj < 5 && Date.now() - start < 90000) return setTimeout(gotowe, 200);
+      try {
+        // obrot=1.57,0.1 – dowolny kąt widoku (obrót wokół pionu, pochylenie w radianach), np. −1,57 = lewy bok
+        if (opcje.obrot) { w.eval(`VIZ_VIEWS.test = [${opcje.obrot.split(",").map(Number).join(",")}]`); V.view("test"); }
+        else V.view(opcje.widok || "q");
+        if (opcje.otwarte) V.setAll(+opcje.otwarte);  // otwarte=1 albo ułamek (0.2 – faza otwierania)
+        for (let i = 0; i < 5; i++) V.step(16);
+        // zoom=0.3 – przybliżenie (ułamek odległości widoku domyślnego), jak kółkiem myszy
+        if (opcje.zoom) w.document.querySelector(".viz-canvas").dispatchEvent(new w.WheelEvent("wheel", { deltaY: Math.log(+opcje.zoom) / 0.0012, cancelable: true }));
+        for (let i = 0; i < 240; i++) V.step(16);
+        const n = w.document.querySelectorAll(".viz-label").length;
+        const s = [...STL.map.values()], ok = s.filter(e => e.status === "ok").length;
+        document.title = bledy.length ? "BŁĄD: " + bledy.join("; ") : `OK (${n} opisów, siatki STL ${ok}/${s.length})`;
+      } catch (e) {
+        document.title = "BŁĄD: " + e.message;
+      }
+    };
+    gotowe();
+  } catch (e) {
+    document.title = "BŁĄD: " + e.message;
+  } finally {
+    przywroc();
+  }
+};
+document.body.append(f);
+</script>
+</body>
+</html>

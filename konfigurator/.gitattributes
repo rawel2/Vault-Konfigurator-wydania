@@ -1,0 +1,8 @@
+# pliki wsadowe Windows muszą mieć CRLF (cmd.exe z LF gubi etykiety goto)
+*.bat text eol=crlf
+# skrypty macOS/Linux muszą mieć LF (z CRLF bash zgłasza błąd "$'\r': command not found")
+*.sh text eol=lf
+# pliki obrazu Dockera: Dockerfile, .dockerignore i compose muszą mieć LF (z CRLF .dockerignore nie dopasowuje wzorców)
+docker/** text eol=lf
+# czcionki – pliki binarne
+*.ttf binary
