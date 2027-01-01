@@ -3,7 +3,8 @@
 
     python tools/wydanie.py 1.0.0             – tylko zbudowanie paczki do dist/
     python tools/wydanie.py 1.0.0 --publikuj  – dodatkowo wydanie v1.0.0 w publicznym repozytorium WYDANIA
-                                                (gh release create; kod źródłowy zostaje w prywatnym repozytorium)
+                                                (kod programu do folderu konfigurator/ – tools/zrodla.py,
+                                                potem gh release create; historia zostaje w prywatnym repozytorium)
 
 Do paczki trafiają instrukcje PDF (tools/instrukcja.py) i pliki śledzone przez git (stan z HEAD – niezacommitowane zmiany są pomijane, skrypt o tym ostrzega),
 bez plików potrzebnych tylko u autora (kopia.py, CLAUDE.md, .claude/, .gitignore, .gitattributes). Dochodzi wersja.txt.
@@ -24,7 +25,7 @@ KAT = Path(__file__).resolve().parent.parent
 DIST = KAT / "dist"
 POMIN = {"kopia.py", "CLAUDE.md", ".gitignore", ".gitattributes"}
 POMIN_KATALOGI = ("docs/", ".github/", ".claude/")  # źródła instrukcji (w paczce są gotowe PDF-y), testy CI, umiejętności Claude
-WYDANIA = "rawel2/Vault-Konfigurator-wydania"  # publiczne repozytorium tylko z wydaniami (to samo co REPO w instaluj.bat i install.bat)
+WYDANIA = "rawel2/Vault-Konfigurator-wydania"  # publiczne repozytorium: wydania i kod programu (to samo co REPO w instaluj.bat i install.bat)
 INSTALATORY = ("instaluj.bat", "install.bat")  # polski i angielski instalator – ta sama logika, trzymaj je zgodne
 INSTALATORY_SH = ("install.sh",)  # macOS/Linux (dwujęzyczny wg języka systemu), LF
 
@@ -34,11 +35,17 @@ def git(*arg, tekst=True):
     return r.stdout.decode("utf-8") if tekst else r.stdout
 
 
+def pliki_programu(commit="HEAD"):
+    """Pliki programu w paczce i w publicznym repozytorium (tools/zrodla.py)."""
+    return [p for p in git("ls-tree", "-r", "-z", "--name-only", commit).split("\0")
+            if p and p not in POMIN and not p.startswith(POMIN_KATALOGI)]
+
+
 def zbuduj(wersja):
     if git("status", "--porcelain").strip():
         print("UWAGA: są niezacommitowane zmiany – do paczki trafia stan z ostatniego commitu (HEAD).")
     commit = git("rev-parse", "--short", "HEAD").strip()
-    pliki = [p for p in git("ls-files").splitlines() if p and p not in POMIN and not p.startswith(POMIN_KATALOGI)]
+    pliki = pliki_programu()
     pdfy = [] if "--bez-pdf" in sys.argv else instrukcja.zbuduj(wersja)  # --bez-pdf: test bez Edge (np. Linux CI)
     DIST.mkdir(exist_ok=True)
     zip_ = DIST / "vault-konfigurator.zip"
@@ -94,8 +101,10 @@ Program licence / Licencja programu: MIT (excluding USSA Design materials / bez 
 
 
 def publikuj(wersja, zip_, commit, pdfy):
-    """Wydanie trafia do publicznego repozytorium z samymi wydaniami (tag na jego gałęzi głównej);
-    kod źródłowy zostaje w prywatnym repozytorium, a w notatkach jest commit, z którego zbudowano paczkę."""
+    """Kod programu (folder konfigurator/) i wydanie trafiają do publicznego repozytorium – najpierw kod, żeby tag wydania
+    wskazywał ten sam stan co paczka. Historia zostaje w prywatnym repozytorium, a w notatkach jest jego commit."""
+    import zrodla  # tu, bo zrodla.py importuje ten plik
+    zrodla.publikuj(wersja, commit)
     tag = f"v{wersja}"
     subprocess.run(["gh", "release", "create", tag, str(zip_), *(str(DIST / b) for b in INSTALATORY + INSTALATORY_SH), *map(str, pdfy), "-R", WYDANIA,
                     "--title", f"Konfigurator VAULT {wersja}", "--notes", NOTATKI + f"\nSource / kod: {commit}\n"],

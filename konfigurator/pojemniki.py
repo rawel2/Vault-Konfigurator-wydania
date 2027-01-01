@@ -21,6 +21,7 @@ import numpy as np
 
 import etykiety
 import glowice
+import kieszenie
 import logo
 import luki
 import moduly
@@ -35,10 +36,10 @@ except ImportError:  # instalatory doinstalowują manifold3d; bez niego zakładk
     m3d = None
     DOSTEPNE = False
 
-# wersja generatora (ping serwera → przeglądarka): 1 pojemnik, 2 płyta generowana, 3 lekkie dno, 4 dodatki przycięte do obrysu, 5 łuk do dna wgłębień, 6 ścianki stopki 1,6 mm prostopadle, 7 etykiety z napisem (etykiety.py), 8 napisy na półkach pojemników, 12 etykieta ułożona jak we froncie do okna 3D ("widok": "front"), 13 łuki przegródek Grid Dividers (luki.py), 14 płaski spód łuków, 15 krzyżak przegródek, 16 krótkie przegródki, 17 trójnik i kątownik, 18 przedłużone ramiona łączników i łuków, 19 zaokrąglony środek łączników, 20 stopa łączników zlicowana z przegródkami, 21 części brzegowe na wymiar, 22 piny przegródek z luzem (gniazda jak USSA), 23 pin z płaskim spodem (bez nawisu), 24 szczelina na język jak w USSA (2,1 mm, fazka), 25 fronty z logo (logo.py), 26 ramiona łączników 1,5 odstępu, 27 słupki w dnie szuflady (luki.py), 28 słupki: 1 pin, podstawa 7 mm i krótki pin, od 34,5 mm, 29 pojemniki na głowice Bambu (glowice.py), 30 gniazdo skarpety 20 × 27 × 11, 31 głębokość gniazda skarpety 6 mm, 32 odstęp za skarpetą 6,5 mm, 33 wkład na głowice na całe pudełko S, 34 pudełka szuflad bez otworów na piny i z płytą w dnie (pudelka.py), 35 gniazda na głowice H3C, 36 gniazdo H3C dokładniej (stożki, rurka r 5,2, kanał kołka), 37 H3C: półka i stopnie na górze, wypełnienie do +16, 38 poprawki pasowania – zaślepka frontu i pręty zawiasów (poprawki.py), 39 pudełko z płytą w dnie: miejsce na krzywkę zamka (zgłoszenie 10), 40 moduł XL² odwrócony (moduly.py), 41 płyta w dnie pudełka tam, gdzie płyta USSA, wcięcie przy zamku jak w płycie USSA (zgłoszenie 10), 42 pudełka szuflad z plików „Upd” (grubsze słupki podpórki). Serwer nie przeładowuje
+# wersja generatora (ping serwera → przeglądarka): 1 pojemnik, 2 płyta generowana, 3 lekkie dno, 4 dodatki przycięte do obrysu, 5 łuk do dna wgłębień, 6 ścianki stopki 1,6 mm prostopadle, 7 etykiety z napisem (etykiety.py), 8 napisy na półkach pojemników, 12 etykieta ułożona jak we froncie do okna 3D ("widok": "front"), 13 łuki przegródek Grid Dividers (luki.py), 14 płaski spód łuków, 15 krzyżak przegródek, 16 krótkie przegródki, 17 trójnik i kątownik, 18 przedłużone ramiona łączników i łuków, 19 zaokrąglony środek łączników, 20 stopa łączników zlicowana z przegródkami, 21 części brzegowe na wymiar, 22 piny przegródek z luzem (gniazda jak USSA), 23 pin z płaskim spodem (bez nawisu), 24 szczelina na język jak w USSA (2,1 mm, fazka), 25 fronty z logo (logo.py), 26 ramiona łączników 1,5 odstępu, 27 słupki w dnie szuflady (luki.py), 28 słupki: 1 pin, podstawa 7 mm i krótki pin, od 34,5 mm, 29 pojemniki na głowice Bambu (glowice.py), 30 gniazdo skarpety 20 × 27 × 11, 31 głębokość gniazda skarpety 6 mm, 32 odstęp za skarpetą 6,5 mm, 33 wkład na głowice na całe pudełko S, 34 pudełka szuflad bez otworów na piny i z płytą w dnie (pudelka.py), 35 gniazda na głowice H3C, 36 gniazdo H3C dokładniej (stożki, rurka r 5,2, kanał kołka), 37 H3C: półka i stopnie na górze, wypełnienie do +16, 38 poprawki pasowania – zaślepka frontu i pręty zawiasów (poprawki.py), 39 pudełko z płytą w dnie: miejsce na krzywkę zamka (zgłoszenie 10), 40 moduł XL² odwrócony (moduly.py), 41 płyta w dnie pudełka tam, gdzie płyta USSA, wcięcie przy zamku jak w płycie USSA (zgłoszenie 10), 42 pudełka szuflad z plików „Upd” (grubsze słupki podpórki), 43 kieszenie na przedmioty (kieszenie.py). Serwer nie przeładowuje
 # tego pliku – po aktualizacji ręcznej stary serwer zwracałby po cichu domyślny pojemnik zamiast płyty (zgłoszenie
 # użytkownika 2026-11-01), więc zakładka porównuje wersję i prosi o ponowne uruchomienie
-WERSJA = 42
+WERSJA = 43
 KRATKA = 42.0        # rozstaw siatki
 LUZ = 0.5            # pojemnik jest o 0,5 mm mniejszy od siatki (41,5 na jednostkę)
 JEDN_H = 7.0         # jednostka wysokości
@@ -63,7 +64,7 @@ SZUFLADY = {1: 34.5, 2: 82.5, 4: 178.5}  # wnętrze pudełek szuflad nad dnem 3 
 LUZ_GORA = 0.5
 
 DOMYSLNE = {"w": 1, "d": 1, "h": 3, "nx": 1, "ny": 1, "rant": True, "etykieta": "tyl", "uchwyt": True, "magnesy": False, "lekkie": True,
-            "napisy": [], "styl_napisu": "wpuszczony", "glowice": [], "skarpety": 0}
+            "napisy": [], "styl_napisu": "wpuszczony", "glowice": [], "skarpety": 0, "kieszenie": [], "luz": kieszenie.LUZ}
 # napisy na półkach etykiet (2026-11-03, prośba użytkownika „takie napisy na pojemnikach”; decyzje: wpuszczony albo
 # wklęsły, osobno dla każdej przegródki, kolor liter wspólny z etykietami, za długi napis – mniejsze litery i ostrzeżenie):
 # napisy[k] = {"t": tekst, "s": symbol} dla przegródki k = j·nx + i (j = 0 – przedni rząd, i = 0 – lewa). Napis wycięty
@@ -106,7 +107,18 @@ def _parametry_pojemnika(p):
     q["glowice"], q["skarpety"] = glowice.parametry(q)
     if q["glowice"] or q["skarpety"]:
         q.update(nx=1, ny=1, etykieta="brak", uchwyt=False, lekkie=False, napisy=[])
+    # kieszenie na przedmioty (kieszenie.py) – tak samo bez przegródek itd.; gniazda na głowice mają pierwszeństwo
+    q["kieszenie"], q["luz"] = kieszenie.parametry(q)
+    if q["glowice"] or q["skarpety"]:
+        q["kieszenie"] = []
+    elif q["kieszenie"]:
+        q.update(nx=1, ny=1, etykieta="brak", uchwyt=False, lekkie=False, napisy=[])
     return q
+
+
+def _z_literami(q):
+    """Pojemnik, który może mieć napisy (półki, gniazda na głowice, kieszenie) – litery wpuszczone to osobna część."""
+    return q.get("typ") != "plyta" and bool(q.get("napisy") or q.get("glowice") or q.get("kieszenie"))
 
 
 # ---------- płyta gridfinity ----------
@@ -352,6 +364,8 @@ def _pojemnik(q):
     calosc = calosc - wnetrze
     if q["glowice"] or q["skarpety"]:
         return _z_gniazdami(q, calosc, obrys, W, D, top)
+    if q["kieszenie"]:
+        return _z_kieszeniami(q, calosc, obrys, W, D, top)
 
     # przegródki, uchwyty (zaokrąglenie przy przedniej ścianie przegródki) i półki na etykiety – w każdej przegródce
     xi0, xi1, yi0, yi1 = -W / 2 + SCIANA, W / 2 - SCIANA, -D / 2 + SCIANA, D / 2 - SCIANA
@@ -443,15 +457,30 @@ def _z_gniazdami(q, calosc, obrys, W, D, top):
     return calosc, litery
 
 
+def _z_kieszeniami(q, calosc, obrys, W, D, top):
+    """Pojemnik z kieszeniami na przedmioty: wypełnienie do najgłębszej kieszeni, kieszenie, napisy przed nimi."""
+    xi0, xi1, yi0, yi1 = -W / 2 + SCIANA, W / 2 - SCIANA, -D / 2 + SCIANA, D / 2 - SCIANA
+    g = kieszenie.gniazda(q["kieszenie"], q["luz"], q["rant"], xi0, xi1, yi0, yi1, DNO, top)
+    calosc = calosc + (_prostopadloscian(xi0 - 0.1, xi1 + 0.1, yi0 - 0.1, yi1 + 0.1, DNO - 0.1, g["z1"]) ^ obrys)
+    if g["bryla"] is not None:
+        calosc = calosc - g["bryla"]
+    calosc, litery, wys = _napisy_gniazd(q, calosc, g["pola"], g["z1"], q["kieszenie"])
+    q["_litery"] = wys
+    q["_kieszenie"] = {"brak": g["brak"], "wys": g["wys"]}
+    if g["brak"]:  # jaki rozmiar by wystarczył (None – żaden do 8 × 8)
+        q["_kieszenie"]["min"] = kieszenie.rozmiar(q["kieszenie"], q["luz"], q["rant"])
+    return calosc, litery
+
+
 def _klucz_glowic(q):
     return "|".join(f"{x['r']}~{x['t']}" for x in q["glowice"]) + f"|s{q['skarpety']}|{q['styl_napisu']}"
 
 
-def _napisy_gniazd(q, calosc, pola, z1):
-    """Napisy (rozmiar dyszy) w pasach przed czubkami: wycięte na NAPIS_H w wierzchu z1; wpuszczone – też litery."""
+def _napisy_gniazd(q, calosc, pola, z1, lista=None):
+    """Napisy gniazd z listy (domyślnie głowice – rozmiar dyszy) w pasach przed nimi: wycięte na NAPIS_H w wierzchu z1; wpuszczone – też litery."""
     litery, wys, cs_all = None, {}, []
     for k, x0, x1, y0, y1 in pola:
-        t = q["glowice"][k]["t"]
+        t = (lista or q["glowice"])[k]["t"]
         if not t.strip():
             continue
         cs, lit = napisy.uklad(t, "", x1 - x0, y1 - y0, "srodek", maks_litera=6.0)
@@ -507,7 +536,7 @@ def siatka(p, podglad=False):
             b = b + lit
     elif q.get("typ") in ("plyta", "etykieta", "luk", "krzyz", "krotka", "brzeg", "pin", "slupek", "pudelko", "poprawka", "modul_odwrocony"):
         b = bryla(q)
-    elif podglad and (q.get("napisy") or q.get("glowice")):  # ten sam słownik q – _pojemnik dopisuje do niego wysokości liter (opis)
+    elif podglad and _z_literami(q):  # ten sam słownik q – _pojemnik dopisuje do niego wysokości liter (opis)
         cz = czesci_pojemnika(q)
         b = cz[0][1]
         if len(cz) > 1:
@@ -534,6 +563,8 @@ def _nazwa_pojemnika(q):
         n += "_magnesy"
     if q.get("glowice") or q.get("skarpety"):  # głowice: skrót z listy gniazd (to samo w pojemniki.js – binName)
         return n + "_glowice_" + etykiety._fnv(_klucz_glowic(q))[:6]
+    if q.get("kieszenie"):
+        return n + "_kieszenie_" + etykiety._fnv(kieszenie.klucz(q["kieszenie"], q["luz"], q["styl_napisu"]))[:6]
     if not q["lekkie"] and not q["magnesy"]:
         n += "_pelne_dno"
     if q.get("napisy"):  # napisy na półkach – skrót z treści (to samo w pojemniki.js – binName)
@@ -569,7 +600,7 @@ def stl(p):
         return _stl_bryly(_wklad_glowic(q)[0], nazwa(q))
     if q.get("typ") in ("pudelko", "poprawka", "modul_odwrocony"):  # części z plików USSA – zbieżne wierzchołki rozsunięte (pudelka.do_stl)
         return _stl_vt(*pudelka.do_stl(bryla(q)), nazwa(q))
-    if q.get("typ") != "plyta" and (q.get("napisy") or q.get("glowice")):
+    if _z_literami(q):
         return _stl_bryly(czesci_pojemnika(q)[0][1], nazwa(q))
     return _stl_bryly(bryla(q), nazwa(q))
 
@@ -585,7 +616,7 @@ def czesci_stl(p):
     if q.get("typ") == "wklad_glowic":
         b, lit = _wklad_glowic(q)
         return [(nazwa(q), _stl_bryly(b, nazwa(q)))] + ([(nazwa(q) + "_napis", _stl_bryly(lit, nazwa(q) + "_napis"))] if lit is not None else [])
-    if q.get("typ") != "plyta" and (q.get("napisy") or q.get("glowice")):
+    if _z_literami(q):
         return [(nazwa(q) + d, _stl_bryly(b, nazwa(q) + d)) for d, b in czesci_pojemnika(q)]
     return [(nazwa(q), stl(q))]
 
@@ -594,7 +625,9 @@ def _opis(q, v, t, b):
     lo, hi = v.min(0), v.max(0)
     lit = q.pop("_litery", None)
     bez = q.pop("_bez_miejsca", None)
+    kiesz = q.pop("_kieszenie", None)
     return {"params": q, "name": nazwa(q), "size": [round(float(x), 2) for x in hi - lo], **({"letters": lit} if lit else {}), **({"nofit": bez} if bez else {}),
+            **({"pockets": kiesz} if kiesz else {}),
             "cm3": round(b.volume() / 1000, 2), "cm2": round(b.surface_area() / 100, 2), "tri": int(len(t)),
             **({} if q.get("typ") in ("plyta", "etykieta", "luk", "krzyz", "krotka", "brzeg", "pin", "slupek", "front_logo", "wklad_glowic", "pudelko", "poprawka", "modul_odwrocony") else {"fits": pasuje(q), "maxh": maks_h(q["rant"])})}
 

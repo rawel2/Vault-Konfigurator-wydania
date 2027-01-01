@@ -231,6 +231,13 @@ The server builds the shapes with the `manifold3d` library (watertight meshes, n
 install it automatically; without it the tab is disabled and the rest of the program works (manually:
 `pip install manifold3d`).
 
+**Bins with item pockets** (since 1.1.54): selected bin → “type: for items (pockets)”. Pick an item from the list (AA, AAA, C, D, 9 V,
+CR123A and CR2032 batteries, 18650 and 21700 cells, 1/4″ bits, SD and microSD cards, M3–M8 screws) or enter your own size
+(round, hexagonal, rectangular, screw with a head), the number of pieces, upright or lying flat, and a label. The program
+arranges the pockets by itself and tells you which bin is big enough when they do not fit, or that an item is too tall for
+the drawer. You can change the pocket clearance (0.5 mm by default). The pockets have not been checked by printing yet –
+print a small 1 × 1 bin before a larger one.
+
 **Bambu Lab hotend bins** (since 1.1.39): selected bin → “type: for Bambu Lab hotends”. Add slots for standard
 (H2D, H2S, P2S, X2D), induction (H2C) and H3C hotends with a label such as the nozzle size, and slots for silicone socks.
 Hotends lie nozzle-forward and stick out about 7 mm; the label is in front of the nozzle (inlaid in a second colour or

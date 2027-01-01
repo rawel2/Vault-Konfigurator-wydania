@@ -58,6 +58,17 @@
   SERVER.status = s0;
   // zakładka pojemników gridfinity (pojemniki.js): formularz i opis ostatniego podglądu
   state.tab = "bins"; render(); scan();
+  // wybrany pojemnik z kieszeniami na przedmioty: gotowe i wszystkie kształty własne, uwagi z opisu serwera
+  if (typeof binItemNew === "function" && binSet().items.length) {
+    const it = binSet().items[0];
+    BIN.sel = 0;
+    it.p.kieszenie = [binItemNew("aa"), binItemNew("m3"), ...["o", "h", "p", "s"].map(ksz => ({ ...binItemNew(""), ksz, n: 60 }))];
+    BIN_META.set(binFileOf(binFull(it)), { pockets: { brak: 3, wys: 99, min: [3, 3] } });
+    render(); scan();
+    BIN_META.set(binFileOf(binFull(it)), { pockets: { brak: 3, wys: 9, min: null } });
+    render(); scan();
+    it.p.kieszenie = []; BIN.sel = -1;
+  }
   // zakładka przegródek Grid Dividers (przegrodki.js): pusta, potem szuflada z przegródkami (pełna, T, za krótka – błąd)
   if (typeof renderGd === "function") {
     state.tab = "gd"; render(); scan();

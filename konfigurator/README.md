@@ -181,6 +181,13 @@ innych płyt.
 Bryły liczy serwer biblioteką `manifold3d` (szczelne siatki, bez błędów w slicerze). `uruchom.bat` / `run.sh`
 instalują ją same; bez niej zakładka jest wyłączona, a reszta programu działa (ręcznie: `pip install manifold3d`).
 
+**Pojemniki z kieszeniami na przedmioty** (od 1.1.54): wybrany pojemnik → „rodzaj: na przedmioty (kieszenie)”. Wybierasz przedmiot
+z listy (baterie AA, AAA, C, D, 9 V, CR123A, CR2032, ogniwa 18650 i 21700, bity 1/4″, karty SD i microSD, śruby M3–M8) albo
+podajesz własny wymiar (okrągły, sześciokątny, prostokątny, śruba z łbem), liczbę sztuk, ułożenie na stojąco albo na leżąco
+i napis. Program rozkłada kieszenie sam i mówi, jaki pojemnik wystarczy, gdy się nie mieszczą, albo że przedmiot jest za
+wysoki do tej szuflady. Luz w kieszeni (domyślnie 0,5 mm) możesz zmienić. Kieszenie nie są jeszcze sprawdzone wydrukiem –
+przed większym pojemnikiem wydrukuj mały, 1 × 1 kratka.
+
 **Pojemniki na głowice Bambu Lab** (od 1.1.39): wybrany pojemnik → „rodzaj: na głowice Bambu Lab”. Dodajesz gniazda
 na głowice standardowe (H2D, H2S, P2S, X2D), indukcyjne (H2C) i H3C z napisem, np. rozmiarem dyszy, oraz gniazda na
 skarpety silikonowe. Głowice leżą czubkiem do przodu i wystają ok. 7 mm, napis jest przed czubkiem (wpuszczony w drugim
