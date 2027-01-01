@@ -195,6 +195,48 @@ function binGlowice(p) {
   return [g, s];
 }
 const binIsGlow = p => { const [g, s] = binGlowice(p); return g.length > 0 || s > 0; };
+// pojemnik z kieszeniami na przedmioty (kieszenie.py, 2027-01-01): kieszenie [{ k: gotowy przedmiot albo "", ksz, a, b, l, poz,
+// n, gl, t }] i luz – sprawdzone jak kieszenie.parametry (k tylko dla formularza)
+const BIN_KIESZ_VER = 43;
+function binKieszenie(p) {
+  const dz = (v, a, b, d) => { v = v === null || v === "" ? NaN : Number(v); if (!isFinite(v)) v = d; return Math.floor(Math.max(a, Math.min(b, v)) * 10 + 0.5) / 10; };
+  const k = (Array.isArray(p.kieszenie) ? p.kieszenie : []).slice(0, 12).map(x => {
+    x = x && typeof x === "object" ? x : {};
+    const ksz = ["o", "h", "p", "s"].includes(x.ksz) ? x.ksz : "o";
+    return { k: String(x.k || ""), ksz, a: dz(x.a, 1, 150, 10), b: dz(x.b, 0.5, 150, 10), l: dz(x.l, 2, 300, 20), poz: x.poz === "lezy" && ksz !== "s" ? "lezy" : "stoi",
+      n: Math.floor(dz(x.n, 1, 60, 1)), gl: dz(x.gl, 0, 170, 0), t: String(x.t || "").slice(0, 16) };
+  });
+  return [k, dz(p.luz, 0, 2, 0.5)];
+}
+const binIsKiesz = p => !binIsGlow(p) && binKieszenie(p)[0].length > 0;
+// gotowe przedmioty: [klucz, nazwa, kształt, a, b, długość, napis] – wymiary nominalne w mm (baterie – największe wg normy,
+// 18650 i 21700 bez elektroniki zabezpieczającej; śruby z łbem walcowym ISO 4762, długość do zmiany w formularzu)
+const binItems = () => [
+  ["aa", tr("bateria AA (R6)"), "o", 14.5, 1, 50.5, "AA"], ["aaa", tr("bateria AAA (R03)"), "o", 10.5, 1, 44.5, "AAA"],
+  ["c", tr("bateria C (R14)"), "o", 26.2, 1, 50, "C"], ["d", tr("bateria D (R20)"), "o", 34.2, 1, 61.5, "D"],
+  ["9v", tr("bateria 9 V"), "p", 26.5, 17.5, 48.5, "9V"], ["cr123", tr("bateria CR123A"), "o", 17, 1, 34.5, "CR123A"],
+  ["18650", tr("ogniwo 18650"), "o", 18.6, 1, 65.2, "18650"], ["21700", tr("ogniwo 21700"), "o", 21.2, 1, 70.2, "21700"],
+  ["cr2032", tr("bateria CR2032"), "p", 20, 3.2, 20, "CR2032"],
+  ["bit25", tr("bit 1/4″, 25 mm"), "h", 6.35, 1, 25, ""], ["bit50", tr("bit 1/4″, 50 mm"), "h", 6.35, 1, 50, ""],
+  ["sd", tr("karta SD"), "p", 24, 2.1, 32, "SD"], ["microsd", tr("karta microSD"), "p", 11, 1, 15, "microSD"],
+  ["m3", tr("śruba {m}", { m: "M3" }), "s", 3, 5.5, 10, "M3"], ["m4", tr("śruba {m}", { m: "M4" }), "s", 4, 7, 14, "M4"],
+  ["m5", tr("śruba {m}", { m: "M5" }), "s", 5, 8.5, 20, "M5"], ["m6", tr("śruba {m}", { m: "M6" }), "s", 6, 10, 20, "M6"],
+  ["m8", tr("śruba {m}", { m: "M8" }), "s", 8, 13, 25, "M8"]];
+// t – cel układu: przedmiot za wysoki na stojąco (dno pojemnika 6 mm) od razu leży
+function binItemNew(klucz, t) {
+  const x = binItems().find(y => y[0] === klucz);
+  return x ? { k: x[0], ksz: x[2], a: x[3], b: x[4], l: x[5], poz: t && x[2] !== "s" && 6 + x[5] > binCeil(t) - binSeat(t) ? "lezy" : "stoi", n: 4, gl: 0, t: x[6] } : { k: "", ksz: "o", a: 10, b: 10, l: 40, poz: "stoi", n: 1, gl: 0, t: "" };
+}
+// uwagi do pojemnika z kieszeniami z opisu serwera (meta.pockets = { brak, wys, min }) – formularz i „Uwagi do projektu”
+function binPocketMsgs(meta, t) {
+  const k = meta && meta.pockets, out = [];
+  if (!k) return out;
+  if (k.brak) out.push(k.min ? tr("Nie mieści się {n} szt. – wszystkie zmieszczą się w pojemniku {w} × {d}.", { n: k.brak, w: k.min[0], d: k.min[1] })
+    : tr("Nie mieści się {n} szt. – podziel przedmioty na kilka pojemników.", { n: k.brak }));
+  const jest = binCeil(t) - binSeat(t);
+  if (k.wys > jest) out.push(tr("Przedmioty sięgają {a} mm, a pod sufitem jest {b} mm – połóż je albo wybierz wyższą szufladę.", { a: Math.ceil(k.wys), b: Math.floor(jest) }));
+  return out;
+}
 const binFull = it => { const p = { ...it.p, w: it.w, d: it.d }; p.napisy = binNapisy(p); return p; };
 // Płyty USSA skrzynek M i L (pomiar wszystkich plików 2026-11-01; XL przez analogię – pliki pod kątem, niezmierzone) nie
 // mają kieszeni na środku przedniego rzędu (pole zabudowane z wycięciem na palec przy krawędzi) – zgłoszenie użytkownika:
@@ -240,6 +282,12 @@ function binName(p) {
     if (!p.rant) n += "_bez_rantu";
     if (p.magnesy) n += "_magnesy";
     return n + "_glowice_" + labFnv(g.map(x => `${x.r}~${x.t}`).join("|") + `|s${s}|` + (p.styl_napisu === "wklesly" ? "wklesly" : "wpuszczony")).slice(0, 6);
+  }
+  if (binIsKiesz(p) && typeof labFnv === "function") {  // jak pojemniki._nazwa_pojemnika i kieszenie.klucz
+    const [k, luz] = binKieszenie(p), d = v => Math.floor(v * 10 + 0.5);
+    if (!p.rant) n += "_bez_rantu";
+    if (p.magnesy) n += "_magnesy";
+    return n + "_kieszenie_" + labFnv(k.map(x => [x.ksz, d(x.a), d(x.b), d(x.l), x.poz, x.n, d(x.gl), x.t].join("~")).join("|") + `|${d(luz)}|` + (p.styl_napisu === "wklesly" ? "wklesly" : "wpuszczony")).slice(0, 6);
   }
   if (p.nx * p.ny > 1) n += `_przegr_${p.nx}x${p.ny}`;
   n += { tyl: "_etykieta", przod: "_etykieta_przod", brak: "" }[p.etykieta] || "";
@@ -389,7 +437,7 @@ function binMesh(p) {
       // formularz wybranego pojemnika czyta z meta „nie mieści się” (gniazda na głowice) i wysokości liter napisów – po
       // nadejściu podglądu trzeba go przerysować (zgłoszenie użytkownika 2026-11-07: 11 gniazd w 3 × 2 bez komunikatu)
       const set = state.tab === "bins" && state.binSets && binSet(), it = set && set.items[BIN.sel];
-      if (e.meta && (e.meta.nofit || e.meta.letters) && it && JSON.stringify(binFull(it)) === key) { glowKeepFocus(); renderResult(); }
+      if (e.meta && (e.meta.nofit || e.meta.letters || e.meta.pockets) && it && JSON.stringify(binFull(it)) === key) { glowKeepFocus(); renderResult(); }
     });
   return e;
 }
@@ -578,7 +626,7 @@ function binGridEl(set, rerender) {
       style: `left:${it.x * C + 2}px;top:${(gr - it.y - it.d) * C + 2}px;width:${it.w * C - 4}px;height:${it.d * C - 4}px`,
       title: tr("kliknij, aby wybrać"),
       onpointerdown: e => { e.stopPropagation(); BIN.sel = BIN.sel === i ? -1 : i; rerender(); } },
-      `${it.w}×${it.d}×${it.p.h}` + (binIsGlow(it.p) ? " ⌀" : "")));
+      `${it.w}×${it.d}×${it.p.h}` + (binIsGlow(it.p) ? " ⌀" : binIsKiesz(it.p) ? " ◎" : "")));
   });
   const pick = el("div", { class: "bin-pick", hidden: true });
   g.append(pick);
@@ -664,18 +712,19 @@ function binForm(set, rerender) {
     kids.push(el("h3", {}, tr("Nowe pojemniki")),
       el("p", { class: "hint" }, tr("Przeciągnij po wolnych kratkach, aby wstawić pojemnik; kliknij pojemnik, aby go zmienić.")));
   }
-  const glow = it && binIsGlow(q);
-  if (it) kids.push(row(tr("rodzaj"), sel(glow ? "glow" : "zwykly", [["zwykly", tr("zwykły pojemnik")], ["glow", tr("na głowice Bambu Lab")]], v => {
-    if (v === "glow") { q.glowice = [{ r: "std", t: "0.4" }]; q.skarpety = 0; q.h = Math.min(4, mx); }
-    else { q.glowice = []; q.skarpety = 0; }
+  const glow = it && binIsGlow(q), kiesz = it && binIsKiesz(q);
+  if (it) kids.push(row(tr("rodzaj"), sel(glow ? "glow" : kiesz ? "kiesz" : "zwykly", [["zwykly", tr("zwykły pojemnik")], ["kiesz", tr("na przedmioty (kieszenie)")], ["glow", tr("na głowice Bambu Lab")]], v => {
+    q.glowice = []; q.skarpety = 0; q.kieszenie = [];
+    if (v === "glow") { q.glowice = [{ r: "std", t: "0.4" }]; q.h = Math.min(4, mx); }
+    if (v === "kiesz") { q.kieszenie = [binItemNew("aa", t)]; q.h = Math.min(4, mx); }
     save(); rerender();
   })));
   kids.push(
     row(tr("wysokość (× 7 mm)"), num(q.h, ch("h"), 2, 26)),
     el("p", { class: q.h > mx ? "err" : "hint" }, tr("Tu zmieści się najwyżej {n} jedn.", { n: mx })));
-  if (glow) {
+  if (glow || kiesz) {
     kids.push(chk(q.rant, tr("rant do układania pojemników jeden na drugim"), ch("rant")),
-      chk(q.magnesy, tr("otwory na magnesy 6 × 2 mm w spodzie"), ch("magnesy")), binGlowForm(it, q, rerender));
+      chk(q.magnesy, tr("otwory na magnesy 6 × 2 mm w spodzie"), ch("magnesy")), glow ? binGlowForm(it, q, rerender) : binKieszForm(it, q, t, rerender));
   } else kids.push(
     row(tr("przegródki wzdłuż szerokości"), num(q.nx, ch("nx"), 1, it ? 4 * it.w : 8)),
     row(tr("przegródki wzdłuż głębokości"), num(q.ny, ch("ny"), 1, it ? 4 * it.d : 8)),
@@ -685,7 +734,7 @@ function binForm(set, rerender) {
     chk(q.magnesy, tr("otwory na magnesy 6 × 2 mm w spodzie"), ch("magnesy")),
     // lekkie dno – tylko bez magnesów (z magnesami pełne, decyzja użytkownika)
     q.magnesy ? null : chk(q.lekkie !== false, tr("lekkie dno – wnętrze kratek wyżłobione w stopce (dno ok. 1 mm zamiast 6 mm)"), ch("lekkie")));
-  if (it && !glow && q.etykieta !== "brak") kids.push(binNapisyForm(it, q, rerender));
+  if (it && !glow && !kiesz && q.etykieta !== "brak") kids.push(binNapisyForm(it, q, rerender));
   const btns = [];
   if (it) {
     btns.push(el("button", { onclick: () => binDownloadOne(it) }, tr("Pobierz STL")),
@@ -701,6 +750,48 @@ function binForm(set, rerender) {
   return el("div", { class: "bin-form" }, ...kids);
 }
 
+// kieszenie na przedmioty wybranego pojemnika: lista rodzajów (gotowy albo własny wymiar), sztuki, ułożenie, napis
+function binKieszForm(it, q, t, rerender) {
+  const pisze = BIN.glowFocus;
+  BIN.glowFocus = null;
+  const [g, luz] = binKieszenie(q), put = () => { q.kieszenie = g; save(); rerender(); };
+  const e = BIN.cache.get(JSON.stringify(binFull(it)));
+  const box = el("div", { class: "bin-nap-box" }, el("h3", {}, tr("Kieszenie na przedmioty")),
+    el("p", { class: "hint" }, tr("Wybierz przedmioty i liczbę sztuk – program rozłoży kieszenie sam. Przedmiot wystaje z kieszeni, żeby łatwo go chwycić.")));
+  if ((SERVER.pojemnikiWer || 1) < BIN_KIESZ_VER)
+    box.append(el("p", { class: "err" }, tr("Kieszenie na przedmioty wymagają nowszego serwera – zamknij okno konfiguratora i uruchom go ponownie.")));
+  const gotowe = [...binItems().map(x => [x[0], x[1]]), ["", tr("własny wymiar")]];
+  const pole = (x, k, nazwa, min, max) => el("label", { class: "bin-row" }, el("span", {}, nazwa), el("input", { type: "number", min, max, step: 0.1, value: x[k],
+    onchange: ev => { const v = parseFloat(ev.target.value); x[k] = isFinite(v) ? Math.max(min, Math.min(max, v)) : min; put(); } }));
+  for (const x of g) if (!gotowe.some(([k]) => k === x.k)) x.k = "";  // nieznany (projekt z innej wersji) – własny wymiar
+  g.forEach((x, i) => {
+    const inp = el("input", { type: "text", class: "bin-glow", "data-k": "k" + i, maxlength: 16, placeholder: tr("napis"),
+      oninput: ev => { q.kieszenie = g; x.t = ev.target.value; save(); clearTimeout(BIN.napT);
+        BIN.napT = setTimeout(() => { glowKeepFocus(); rerender(); }, 500); } });
+    inp.value = x.t;
+    const wlasny = !x.k;
+    box.append(el("div", { class: "bin-pocket" },
+      el("div", { class: "row glow-row" },
+        sel(x.k, gotowe, v => { g[i] = { ...(v ? binItemNew(v, t) : { ...x, k: "" }), n: x.n }; put(); }, { "aria-label": tr("przedmiot") }), el("span", {}, "×"),
+        el("input", { type: "number", min: 1, max: 60, value: x.n, "aria-label": tr("sztuk"), onchange: ev => { x.n = Math.max(1, Math.min(60, parseInt(ev.target.value) || 1)); put(); } }),
+        el("button", { class: "small", title: tr("Usuń"), disabled: g.length < 2, onclick: ev => { ev.preventDefault(); g.splice(i, 1); put(); } }, "✕")),
+      wlasny ? el("label", { class: "bin-row" }, el("span", {}, tr("kształt")), sel(x.ksz, [["o", tr("okrągły")], ["h", tr("sześciokątny")], ["p", tr("prostokątny")], ["s", tr("śruba z łbem")]], v => { x.ksz = v; put(); })) : null,
+      wlasny ? pole(x, "a", { o: tr("średnica (mm)"), h: tr("między ściankami (mm)"), p: tr("szerokość (mm)"), s: tr("średnica gwintu (mm)") }[x.ksz], 1, 150) : null,
+      wlasny && (x.ksz === "p" || x.ksz === "s") ? pole(x, "b", x.ksz === "p" ? tr("grubość (mm)") : tr("średnica łba (mm)"), 0.5, 150) : null,
+      wlasny || x.ksz === "s" ? pole(x, "l", tr("długość (mm)"), 2, 300) : null,
+      x.ksz === "s" ? null : el("label", { class: "bin-row" }, el("span", {}, tr("ułożenie")), sel(x.poz, [["stoi", tr("na stojąco")], ["lezy", tr("na leżąco")]], v => { x.poz = v; put(); })),
+      wlasny ? pole(x, "gl", tr("głębokość kieszeni (mm, 0 – sama)"), 0, 170) : null,
+      el("label", { class: "bin-row" }, el("span", {}, tr("napis")), inp)));
+  });
+  box.append(el("div", { class: "row" }, el("button", { class: "small", disabled: g.length >= 12, onclick: ev => { ev.preventDefault(); g.push(binItemNew(g[g.length - 1].k, t)); put(); } }, tr("+ kolejny przedmiot"))));
+  for (const m of binPocketMsgs(e && e.meta, t)) box.append(el("p", { class: "err" }, m));
+  box.append(el("label", { class: "bin-row" }, el("span", {}, tr("luz w kieszeni (mm)")), el("input", { type: "number", min: 0, max: 2, step: 0.1, value: luz,
+      onchange: ev => { const v = parseFloat(ev.target.value); q.luz = isFinite(v) ? Math.max(0, Math.min(2, v)) : 0.5; put(); } })),
+    g.some(x => x.t.trim()) ? glowStyleBox(q, rerender) : "");
+  glowRestoreFocus(pisze);
+  return box;
+}
+
 // gniazda na głowice wybranego pojemnika: rodzaj i napis (rozmiar dyszy) każdego gniazda, skarpety, styl i kolor napisów
 function binGlowForm(it, q, rerender) {
   const e = BIN.cache.get(JSON.stringify(binFull(it)));
@@ -711,6 +802,20 @@ function binGlowForm(it, q, rerender) {
 function glowKeepFocus() {
   const a = document.activeElement;
   BIN.glowFocus = a && a.classList && a.classList.contains("bin-glow") ? [a.dataset.k, a.selectionStart, a.selectionEnd] : null;
+}
+function glowRestoreFocus(pisze) {
+  if (pisze) requestAnimationFrame(() => {
+    const f = document.querySelector(`.bin-glow[data-k="${pisze[0]}"]`);
+    if (f) { f.focus(); f.setSelectionRange(pisze[1], pisze[2]); }
+  });
+}
+// styl i kolor napisów przy gniazdach i kieszeniach
+function glowStyleBox(q, rerender) {
+  const wkl = q.styl_napisu === "wklesly";
+  return el("div", {}, el("label", { class: "bin-row" }, el("span", {}, tr("styl napisu")), sel(wkl ? "wklesly" : "wpuszczony",
+      [["wpuszczony", tr("wpuszczony – drugi filament, równo z półką")], ["wklesly", tr("wklęsły – jeden kolor")]], v => { q.styl_napisu = v; save(); rerender(); })),
+    wkl ? null : el("label", { class: "bin-row" }, el("span", {}, tr("kolor napisu (wspólny z etykietami)")),
+      sel(state.labelTextColor || "#000000", filOpts(state.labelTextColor || "#000000"), v => { state.labelTextColor = v; save(); rerender(); })));
 }
 // lista gniazd (pojemnik i wkład na całe pudełko): rodzaj i napis każdego gniazda, skarpety, styl i kolor napisów
 function glowSlotsBox(q, rerender, nofit, title, hint, ver = BIN_GLOW_VER) {
@@ -723,7 +828,6 @@ function glowSlotsBox(q, rerender, nofit, title, hint, ver = BIN_GLOW_VER) {
   const h3c = (SERVER.pojemnikiWer || 1) >= BIN_H3C_VER;
   const RODZ = [["std", tr("standardowa (H2D, H2S, P2S, X2D)")], ["ind", tr("indukcyjna (H2C)")], ...(h3c || g.some(x => x.r === "h3c") ? [["h3c", "H3C"]] : [])];
   nofit = nofit || [0, 0];
-  const wkl = q.styl_napisu === "wklesly";
   const box = el("div", { class: "bin-nap-box" }, el("h3", {}, title), el("p", { class: "hint" }, hint));
   if ((SERVER.pojemnikiWer || 1) < ver)
     box.append(el("p", { class: "err" }, tr("Pojemniki na głowice wymagają nowszego serwera – zamknij okno konfiguratora i uruchom go ponownie.")));
@@ -743,14 +847,8 @@ function glowSlotsBox(q, rerender, nofit, title, hint, ver = BIN_GLOW_VER) {
     el("label", { class: "bin-row" }, el("span", {}, tr("gniazda na skarpety silikonowe")), num(s, v => { q.glowice = g; q.skarpety = v; save(); rerender(); }, 0, 40)));
   if (nofit[0] || nofit[1])
     box.append(el("p", { class: "err" }, tr("Nie mieści się: głowic {g}, skarpet {s} – powiększ pojemnik albo usuń gniazda.", { g: nofit[0], s: nofit[1] })));
-  box.append(el("label", { class: "bin-row" }, el("span", {}, tr("styl napisu")), sel(wkl ? "wklesly" : "wpuszczony",
-      [["wpuszczony", tr("wpuszczony – drugi filament, równo z półką")], ["wklesly", tr("wklęsły – jeden kolor")]], v => { q.styl_napisu = v; save(); rerender(); })),
-    wkl ? null : el("label", { class: "bin-row" }, el("span", {}, tr("kolor napisu (wspólny z etykietami)")),
-      sel(state.labelTextColor || "#000000", filOpts(state.labelTextColor || "#000000"), v => { state.labelTextColor = v; save(); rerender(); })));
-  if (pisze) requestAnimationFrame(() => {
-    const f = document.querySelector(`.bin-glow[data-k="${pisze[0]}"]`);
-    if (f) { f.focus(); f.setSelectionRange(pisze[1], pisze[2]); }
-  });
+  box.append(glowStyleBox(q, rerender));
+  glowRestoreFocus(pisze);
   return box;
 }
 

@@ -265,6 +265,9 @@ tr.grp td { background: var(--chip); font-weight: 600; }
 .glow-row { flex-wrap: nowrap; gap: 6px; margin-bottom: 4px; }
 .glow-row select { flex: 1 1 auto; min-width: 0; }
 .glow-row input { flex: 0 0 64px; width: 64px !important; }
+.bin-pocket { border-top: 1px solid var(--line); padding: 6px 0; }
+.bin-pocket .bin-row { margin: 3px 0; }
+.bin-pocket .bin-row input[type=text] { width: 110px; }
 /* styl i kolor napisu: przy długiej opcji pole wyboru schodzi pod nazwę zamiast się ucinać */
 .bin-nap-box .bin-row { flex-wrap: wrap; }
 .bin-view { position: relative; min-width: 0; }
@@ -583,7 +586,7 @@ td.est.geom { color: var(--muted); }
   <a href="https://github.com/rawel2/Vault-Konfigurator-wydania/releases/latest" target="_blank" rel="noopener" data-tr>Instrukcja i aktualizacje</a>
 </footer>
 
-<script>window.VAULT_WEB = {"wersja": "1.1.53", "commit": "1702f15"};</script>
+<script>window.VAULT_WEB = {"wersja": "1.1.54", "commit": "3c19bc1"};</script>
 <script>
   // pliki z danymi zmieniają się po skanowaniu – wczytuj je zawsze świeże (bez pamięci podręcznej przeglądarki)
   for (const f of ["katalog.js", "dane_druku.js", "drukarki.js", "tlumaczenia.js"])
@@ -2020,9 +2023,12 @@ function projectIssues(parts) {
         go: () => { state.tab = "bins"; state.binCur = s.key; update(); } });
       // pojemniki na głowice z gniazdami, które się nie mieszczą (meta z serwera – brakująca dociągana w tle)
       if (typeof binIsGlow === "function") s.items.forEach((it, i) => {
-        if (!it.p || !binIsGlow(it.p)) return;
+        if (!it.p || !(binIsGlow(it.p) || binIsKiesz(it.p))) return;
         const f = binFileOf(binFull(it)), m = BIN_META.get(f), nf = m && m.nofit;
         if (!m) binAskMeta(f);
+        // kieszenie na przedmioty: za mało miejsca albo za niska szuflada (układ usunięty z projektu nie ma celu)
+        if (t && !s.off) for (const msg of binPocketMsgs(m, binTargetFix(t))) out.push({ msg: tr("Pojemnik z kieszeniami {r}: {m}", { r: `${it.w}×${it.d}×${it.p.h}`, m: msg }),
+          go: () => { state.tab = "bins"; state.binCur = s.key; BIN.sel = i; update(); } });
         if (nf && (nf[0] || nf[1])) out.push({ msg: tr("Pojemnik na głowice: nie mieści się głowic {g}, skarpet {s} (zakładka „Pojemniki gridfinity”).", { g: nf[0], s: nf[1] }),
           go: () => { state.tab = "bins"; state.binCur = s.key; BIN.sel = i; update(); } });
       });
